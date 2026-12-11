@@ -1,0 +1,186 @@
+"use client";
+import Link from "next/link";
+import GuestWelcome from "./GuestWelcome";
+import { useQuotes } from "@/lib/hooks";
+import { usePortfolioState, computeHoldings, resetPortfolio, toggleWatch } from "@/lib/store";
+import { money, pct, pnlColor, signedMoney } from "@/lib/format";
+
+// One line per currency, e.g. "+₹1,200.00" and "-$35.00". Amounts in different currencies
+// are never added together.
+function PerCurrency({ label, amounts, signed = false, colored = false, extra }) {
+  const curs = Object.keys(amounts);
+  if (!curs.length) curs.push("INR");
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4">
+      <p className="text-xs text-gray-500">{label}</p>
+      {curs.map((c) => {
+        const v = amounts[c] ?? 0;
+        return (
+          <p key={c} className={`mt-1 text-lg font-semibold ${colored ? pnlColor(v) : ""}`}>
+            {signed ? signedMoney(v, c) : money(v, c)}
+            {extra && <span className="ml-1 text-sm font-normal">{extra(c)}</span>}
+            {curs.length > 1 && <span className="ml-1 text-xs font-normal text-gray-400">{c}</span>}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+// sum a field of the rows per currency
+function sumBy(rows, fn) {
+  const out = {};
+  for (const r of rows) {
+    const c = r.currency || "INR";
+    out[c] = (out[c] || 0) + (fn(r) ?? 0);
+  }
+  return out;
+}
+
+// Today's P&L for one stock, counting only what happened today:
+//   value now − (shares held before today × yesterday's close) − today's buys + today's sells
+// So shares bought today only count from their buy price, not from yesterday's close.
+function todayPnl(symbol, orders, quote) {
+  if (quote?.price == null || quote.previousClose == null) return null;
+  const startOfDay = new Date().setHours(0, 0, 0, 0);
+  let heldBefore = 0, heldNow = 0, todayFlow = 0;
+  for (const o of orders) {
+    if (o.symbol !== symbol) continue;
+    const q = o.side === "BUY" ? o.qty : -o.qty;
+    heldNow += q;
+    if (o.timestamp < startOfDay) heldBefore += q;
+    else todayFlow += o.side === "BUY" ? -o.value : o.value;
+  }
+  return heldNow * quote.price - heldBefore * quote.previousClose + todayFlow;
+}
+
+export default function Dashboard() {
+  const state = usePortfolioState();
+  const { holdings, realized } = computeHoldings(state.orders);
+  const { quotes, updatedAt } = useQuotes([...holdings.map((h) => h.symbol), ...state.watchlist]);
+
+  const rows = holdings.map((h) => {
+    const price = quotes[h.symbol]?.price;
+    const value = price != null ? price * h.qty : null;
+    const pnl = value != null ? value - h.invested : null;
+    return { ...h, price, value, pnl, dayPnl: todayPnl(h.symbol, state.orders, quotes[h.symbol]) };
+  });
+  // every total is kept per currency
+  const invested = sumBy(rows, (r) => r.invested);
+  const current = sumBy(rows, (r) => r.value ?? r.invested);
+  const unrealized = sumBy(rows, (r) => (r.value ?? r.invested) - r.invested);
+  const dayPnl = sumBy(rows, (r) => r.dayPnl);
+  const total = { ...realized };
+  for (const [c, v] of Object.entries(unrealized)) total[c] = (total[c] || 0) + v;
+
+  function reset() {
+    if (confirm("Reset portfolio? All holdings and order history will be cleared. Your watchlist is kept.")) resetPortfolio();
+  }
+  function resetAll() {
+    if (confirm("Reset EVERYTHING? Holdings, order history and your watchlist will all be deleted. This can't be undone."))
+      resetPortfolio(true);
+  }
+  if (state.loading) return <p className="py-20 text-center text-gray-500">Loading portfolio…</p>;
+
+  return (
+    <div className="space-y-6">
+      <GuestWelcome page="portfolio" show={state.guest && !state.loading} icon="📈"
+        title="Welcome to your portfolio"
+        intro="Practise trading with live prices. No real money involved."
+        points={[
+          ["🔍", "Search any stock at the top to see its chart and buy or sell."],
+          ["💼", "Your holdings and profit or loss appear here, updated live."],
+          ["⭐", "Add stocks to your watchlist to keep an eye on them."],
+          ["💾", "Everything is saved in this browser."],
+        ]} />
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Portfolio</h1>
+        <div className="flex items-center gap-3 text-xs text-gray-400">
+          {updatedAt && <span>Live · updated {updatedAt.toLocaleTimeString()}</span>}
+          {state.error && <span className="text-red-600">{state.error}</span>}
+          <button onClick={reset} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:bg-gray-50">Reset</button>
+          <button onClick={resetAll} className="rounded border border-red-300 px-2 py-1 text-red-600 hover:bg-red-50">Reset everything</button>
+        </div>
+      </div>
+
+      {/* {state.guest && (
+        <p className="rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-800">
+          You're trading as a guest. Your data is saved in this browser only.{" "}
+          <Link href="/login" className="font-medium underline">Sign in</Link> to save it to your account.
+        </p>
+      )} */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <PerCurrency label="Total invested" amounts={invested} />
+        <PerCurrency label="Current value" amounts={current} />
+        <PerCurrency label="Unrealised P&L" amounts={unrealized} signed colored
+          extra={(c) => `(${pct(invested[c] ? (unrealized[c] / invested[c]) * 100 : 0)})`} />
+        <PerCurrency label="Today's P&L" amounts={dayPnl} signed colored />
+        <PerCurrency label="Realised P&L" amounts={realized} signed colored />
+      </div>
+      <p className="text-sm">
+        Overall P&amp;L (realised + unrealised):{" "}
+        {(Object.keys(total).length ? Object.entries(total) : [["INR", 0]]).map(([c, v], i) => (
+          <b key={c} className={pnlColor(v)}>{i > 0 && " · "}{signedMoney(v, c)}</b>
+        ))}
+      </p>
+
+      <section className="rounded-lg border border-gray-200 bg-white">
+        <h2 className="border-b border-gray-200 px-4 py-3 font-semibold">Holdings</h2>
+        {rows.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-gray-500">No holdings yet. Search for a stock above to place your first trade.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-left text-xs text-gray-500">
+                <tr>{["Stock", "Qty", "Avg price", "LTP", "Invested", "Current value", "P&L", "Day P&L"].map((h) =>
+                  <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.symbol} className="border-t border-gray-100">
+                    <td className="px-4 py-2">
+                      <Link href={`/stock/${encodeURIComponent(r.symbol)}`} className="font-medium text-blue-600 hover:underline">{r.symbol}</Link>
+                      <div className="text-xs text-gray-500">{r.name}</div>
+                    </td>
+                    <td className="px-4 py-2">{r.qty}</td>
+                    <td className="px-4 py-2">{money(r.avgPrice, r.currency)}</td>
+                    <td className="px-4 py-2">{money(r.price, r.currency)}</td>
+                    <td className="px-4 py-2">{money(r.invested, r.currency)}</td>
+                    <td className="px-4 py-2">{money(r.value, r.currency)}</td>
+                    <td className={`px-4 py-2 font-medium ${pnlColor(r.pnl)}`}>
+                      {signedMoney(r.pnl, r.currency)}<div className="text-xs">{pct(r.pnl != null ? (r.pnl / r.invested) * 100 : null)}</div>
+                    </td>
+                    <td className={`px-4 py-2 ${pnlColor(r.dayPnl)}`}>{signedMoney(r.dayPnl, r.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-lg border border-gray-200 bg-white">
+        <h2 className="border-b border-gray-200 px-4 py-3 font-semibold">Watchlist</h2>
+        {state.watchlist.length === 0 ? (
+          <p className="px-4 py-6 text-center text-sm text-gray-500">Add stocks with “☆ Add to watchlist” on a stock page.</p>
+        ) : (
+          <ul>
+            {state.watchlist.map((s) => {
+              const q = quotes[s];
+              return (
+                <li key={s} className="flex items-center justify-between border-t border-gray-100 px-4 py-2 text-sm first:border-t-0">
+                  <Link href={`/stock/${encodeURIComponent(s)}`} className="font-medium text-blue-600 hover:underline">{s}</Link>
+                  <span className="flex items-center gap-4">
+                    <span>{money(q?.price, q?.currency)}</span>
+                    <span className={`w-16 text-right ${pnlColor(q?.changePercent)}`}>{pct(q?.changePercent)}</span>
+                    <button onClick={() => toggleWatch(s)} className="text-gray-400 hover:text-red-600" title="Remove">✕</button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

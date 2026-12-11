@@ -1,0 +1,19 @@
+import Link from "next/link";
+import SearchBar from "./SearchBar";
+import UserMenu from "./UserMenu";
+
+export default function Navbar() {
+  return (
+    <header className="border-b border-gray-200 bg-white">
+      <div className="mx-auto flex  flex-wrap items-center gap-4 px-4 py-3">
+        <Link href="/" className="text-lg font-semibold">📈 StockSim</Link>
+        <nav className="flex gap-4 text-sm text-gray-600">
+          <Link href="/" className="hover:text-black">Portfolio</Link>
+          <Link href="/orders" className="hover:text-black">Orders</Link>
+        </nav>
+        <div className="ml-auto w-full sm:w-auto sm:flex-1 sm:flex sm:justify-end"><SearchBar /></div>
+        <UserMenu />
+      </div>
+    </header>
+  );
+}
