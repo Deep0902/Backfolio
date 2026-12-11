@@ -9,7 +9,6 @@ export const metadata = {
   title: "StockSim · Paper trading",
   description: "Simulated stock trading with live prices",
   appleWebApp: { capable: true, title: "StockSim", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-180.png" },
 };
 
 export const viewport = { themeColor: "#2563eb" };

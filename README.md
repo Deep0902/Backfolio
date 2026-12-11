@@ -370,7 +370,7 @@ npm start
   - Pages: fetched from the network first, falling back to a cached copy, then to
     `public/offline.html`.
   - `/api/*`: never cached.
-- **Icons:** `public/icons/` (192, 512, maskable 512, Apple 180).
+- **Icons:** rising white candlesticks on black. `src/app/favicon.ico` (16/32/48, used by browser tabs and the Vercel dashboard), `src/app/icon.svg` (sharp at any size), `src/app/apple-icon.png` (180), and PWA icons in `public/icons/` (192, 512, maskable 512). Source design: `public/icons/icon.svg`.
 
 - **Live updates:** the app asks for new prices every 5 seconds, in one request for every
   symbol on screen. Webhooks aren't used, because free price sources don't send updates to
