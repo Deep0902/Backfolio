@@ -28,10 +28,11 @@ function writeGuest(data) {
 export async function refreshPortfolio() {
   try {
     const r = await fetch("/api/portfolio", { cache: "no-store" });
-    if (r.status === 401) state = { ...readGuest(), loading: false, guest: true };
-    else state = r.ok ? { ...(await r.json()), loading: false, guest: false } : { ...state, loading: false, error: "Could not load portfolio" };
+    // Signed in -> account data. Anything else (not signed in, sign-in disabled, server
+    // error) -> guest mode, which only needs localStorage and the public price APIs.
+    state = r.ok ? { ...(await r.json()), loading: false, guest: false } : { ...readGuest(), loading: false, guest: true };
   } catch {
-    state = { ...state, loading: false, error: "Could not reach the server" };
+    state = { ...readGuest(), loading: false, guest: true };
   }
   emit();
 }
