@@ -444,8 +444,6 @@ lightweight-charts 5, yahoo-finance2.
 ## 5. Limitations
 - **Market orders only:** there are no limit or stop orders, brokerage fees or taxes, and
   every order fills fully at the current price.
-- **Single test user:** the only login is `deep` / `deep`, and the password is kept as plain
-  text in the code. Fine for testing, but change it before sharing the app with others.
 - **Price source:** prices depend on Yahoo Finance's unofficial API, which can occasionally be
   slow, delayed or briefly unavailable.
 
