@@ -94,13 +94,18 @@ export default function Dashboard({ headingLevel = "h1" }) {
           ["⭐", "Add stocks to your watchlist to keep an eye on them."],
           ["💾", "Everything is saved in this browser."],
         ]} />
-      <div className="flex items-center justify-between">
-        <Heading className="text-xl font-semibold">Portfolio</Heading>
-        <div className="flex items-center gap-3 text-xs text-gray-400">
-          {updatedAt && <span>Live · updated {updatedAt.toLocaleTimeString()}</span>}
-          {state.error && <span className="text-red-600">{state.error}</span>}
-          <button onClick={reset} className="rounded border border-gray-300 px-2 py-1 text-gray-600 hover:bg-gray-50">Reset</button>
-          <button onClick={resetAll} className="rounded border border-red-300 px-2 py-1 text-red-600 hover:bg-red-50">Reset everything</button>
+      {/* Phone: "Portfolio" + buttons on one line, live status below. sm+: all on one line. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Heading className="mr-auto text-xl font-semibold">Portfolio</Heading>
+        {(updatedAt || state.error) && (
+          <p className="order-last w-full whitespace-nowrap text-xs text-gray-400 sm:order-none sm:w-auto">
+            {updatedAt && <>Live · updated {updatedAt.toLocaleTimeString()}</>}
+            {state.error && <span className="ml-2 text-red-600">{state.error}</span>}
+          </p>
+        )}
+        <div className="flex shrink-0 items-center gap-2 text-xs">
+          <button onClick={reset} className="whitespace-nowrap rounded border border-gray-300 px-2 py-1 text-gray-600 hover:bg-gray-50">Reset</button>
+          <button onClick={resetAll} className="whitespace-nowrap rounded border border-red-300 px-2 py-1 text-red-600 hover:bg-red-50">Reset everything</button>
         </div>
       </div>
 

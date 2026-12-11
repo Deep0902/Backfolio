@@ -17,7 +17,7 @@ export const metadata = {
   appleWebApp: { capable: true, title: "StockSim", statusBarStyle: "default" },
 };
 
-export const viewport = { themeColor: "#2563eb" };
+export const viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }) {
   return (

@@ -16,8 +16,9 @@ export default function UserMenu() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="text-gray-700">👤 {user}</span>
-      <button onClick={signOut} className="rounded-md border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Sign out</button>
+      {/* name hidden on phones to keep the top row on one line */}
+      <span className="hidden text-gray-700 sm:inline">👤 {user}</span>
+      <button onClick={signOut} className="whitespace-nowrap rounded-md border border-gray-300 px-2.5 py-1 hover:bg-gray-50 sm:px-3 sm:py-1.5">Sign out</button>
     </div>
   );
 }
