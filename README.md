@@ -60,7 +60,8 @@ npm start
 
 | URL | Page |
 |---|---|
-| `/` | Portfolio dashboard (home) |
+| `/` | Home: portfolio dashboard (SEO landing page) |
+| `/portfolio` | Portfolio dashboard |
 | `/stock/<SYMBOL>` | Stock details and trading, e.g. `/stock/TCS.NS`, `/stock/AAPL` |
 | `/orders` | Order history |
 | `/login` | Sign in |
@@ -401,6 +402,8 @@ src/
     page.jsx                 Portfolio dashboard (/)
     stock/[symbol]/page.jsx  Stock page
     orders/page.jsx          Order history
+    portfolio/page.jsx       Portfolio dashboard
+    sitemap.js, robots.js    /sitemap.xml, /robots.txt
     login/page.jsx           Sign in
     manifest.js             PWA manifest
     api/quote|search|chart  server routes that call Yahoo Finance
@@ -420,6 +423,7 @@ src/
     GuestWelcome.jsx                   guest welcome pop-up (Portfolio, Orders)
   lib/
     yahoo.js                Yahoo client, cache, quote formatting (server)
+    site.js                 SEO: site URL, per-page titles/descriptions/keywords
     store.js                browser portfolio state: APIs when signed in, localStorage for guests
     history.js              checks an edited order list still makes sense (shared)
     db.js                   MongoDB connection
@@ -432,6 +436,26 @@ src/
 ### Tech stack
 Next.js 16 (App Router), React 19, Tailwind CSS 4, MongoDB (official driver), iron-session 8,
 lightweight-charts 5, yahoo-finance2.
+
+### SEO and Google Search Console
+- **Per-page metadata:** uses Next's built-in Metadata API, not react-helmet. Every tag is in
+  the server-rendered HTML, so Google sees it without running JavaScript. The texts are in
+  `src/lib/site.js` (`PAGES`). Each of `/`, `/portfolio` and `/orders` has its own title,
+  description, keywords, Open Graph/Twitter tags and canonical URL.
+- **Google verification:** the `google-site-verification` meta tag is set in
+  `src/app/layout.jsx` (`metadata.verification.google`), so it's on every page.
+- **Site URL:** set `NEXT_PUBLIC_SITE_URL` (e.g. `https://your-domain.com`) for a custom
+  domain. On Vercel it otherwise uses the production `*.vercel.app` domain automatically. It's
+  used for canonical URLs, Open Graph, the sitemap and robots.txt.
+- **`/sitemap.xml`** (`src/app/sitemap.js`): `/`, `/portfolio`, `/orders`.
+- **`/robots.txt`** (`src/app/robots.js`): allows everything except `/login` and `/api/`, and
+  points to the sitemap.
+- **`/login`:** `<meta name="robots" content="noindex, nofollow">`.
+- **Home page:** JSON-LD `WebApplication` structured data (FinanceApplication, free, feature
+  list) and an `<h1>` "Stock Portfolio Simulator & Paper Trading App" (visually hidden, so the
+  UI is unchanged).
+- **After deploying:** in Search Console, verify with the meta tag (HTML tag method), then
+  Sitemaps → submit `sitemap.xml`. Check structured data with Google's Rich Results Test.
 
 ### Deploying (e.g. Vercel + MongoDB Atlas)
 1. Push the project to GitHub and import it in Vercel.

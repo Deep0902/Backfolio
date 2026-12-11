@@ -12,7 +12,7 @@ export default function Navbar() {
           StockSim
         </Link>
         <nav className="flex gap-4 text-sm text-gray-600">
-          <Link href="/" className="hover:text-black">Portfolio</Link>
+          <Link href="/portfolio" className="hover:text-black">Portfolio</Link>
           <Link href="/orders" className="hover:text-black">Orders</Link>
         </nav>
         <div className="ml-auto w-full sm:w-auto sm:flex-1 sm:flex sm:justify-end"><SearchBar /></div>

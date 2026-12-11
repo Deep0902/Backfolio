@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import LoginForm from "@/components/LoginForm";
 
-export const metadata = { title: "Sign in · StockSim" };
+// hidden page: keep it out of search results
+export const metadata = {
+  title: "Sign in",
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
+};
 
 export default function LoginPage() {
   return (

@@ -1,13 +1,19 @@
 import { Geist } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import RegisterSW from "@/components/RegisterSW";
+import { SITE_URL, SITE_NAME, PAGES } from "@/lib/site";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
+// Defaults for every page (pages override title/description/keywords/canonical)
 export const metadata = {
-  title: "StockSim · Paper trading",
-  description: "Simulated stock trading with live prices",
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: { default: PAGES.home.title, template: `%s | ${SITE_NAME}` },
+  description: PAGES.home.description,
+  verification: { google: "swYWBYzRd8DK9pNsdXamVLGlCI1aVnFioBJk-H4gqaA" },
+  robots: { index: true, follow: true },
   appleWebApp: { capable: true, title: "StockSim", statusBarStyle: "default" },
 };
 

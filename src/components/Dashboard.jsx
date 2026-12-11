@@ -54,7 +54,8 @@ function todayPnl(symbol, orders, quote) {
   return heldNow * quote.price - heldBefore * quote.previousClose + todayFlow;
 }
 
-export default function Dashboard() {
+export default function Dashboard({ headingLevel = "h1" }) {
+  const Heading = headingLevel;
   const state = usePortfolioState();
   const { holdings, realized } = computeHoldings(state.orders);
   const { quotes, updatedAt } = useQuotes([...holdings.map((h) => h.symbol), ...state.watchlist]);
@@ -94,7 +95,7 @@ export default function Dashboard() {
           ["💾", "Everything is saved in this browser."],
         ]} />
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Portfolio</h1>
+        <Heading className="text-xl font-semibold">Portfolio</Heading>
         <div className="flex items-center gap-3 text-xs text-gray-400">
           {updatedAt && <span>Live · updated {updatedAt.toLocaleTimeString()}</span>}
           {state.error && <span className="text-red-600">{state.error}</span>}

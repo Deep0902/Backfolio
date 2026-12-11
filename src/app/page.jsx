@@ -1,5 +1,44 @@
 import Dashboard from "@/components/Dashboard";
+import { pageMeta, PAGES, SITE_URL, SITE_NAME } from "@/lib/site";
+
+export const metadata = pageMeta(PAGES.home);
+
+// Structured data so Google understands this page is a stock simulator web app
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: SITE_NAME,
+  alternateName: "Stock Portfolio Simulator",
+  url: SITE_URL,
+  description: PAGES.home.description,
+  applicationCategory: "FinanceApplication",
+  applicationSubCategory: "Stock portfolio simulator / paper trading",
+  operatingSystem: "Any (web browser)",
+  browserRequirements: "Requires JavaScript",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+  featureList: [
+    "Paper trading with live NSE, BSE and US stock prices",
+    "Backtest trades by editing historical buy and sell dates",
+    "Multi-currency realized and unrealized P&L tracking",
+    "Order history with CSV export",
+    "Watchlist",
+    "No sign-up required",
+  ],
+  keywords: PAGES.home.keywords.join(", "),
+};
 
 export default function Home() {
-  return <Dashboard />;
+  return (
+    <>
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <section aria-labelledby="home-title">
+        {/* main heading for search engines and screen readers; the visible UI starts below */}
+        <h1 id="home-title" className="sr-only">Stock Portfolio Simulator &amp; Paper Trading App</h1>
+        <p className="sr-only">{PAGES.home.description}</p>
+        <Dashboard headingLevel="h2" />
+      </section>
+    </>
+  );
 }
