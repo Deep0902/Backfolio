@@ -140,8 +140,8 @@ export default function Dashboard({ headingLevel = "h1" }) {
                 {rows.map((r) => (
                   <tr key={r.symbol} className="border-t border-gray-100">
                     <td className="px-4 py-2">
-                      <Link href={`/stock/${encodeURIComponent(r.symbol)}`} className="font-medium text-blue-600 hover:underline">{r.symbol}</Link>
-                      <div className="text-xs text-gray-500">{r.name}</div>
+                      <Link href={`/stock/${encodeURIComponent(r.symbol)}`} className="font-medium text-blue-600 hover:underline">{r.name || r.symbol}</Link>
+                      <div className="text-xs text-black">{r.symbol}</div>
                     </td>
                     <td className="px-4 py-2">{r.qty}</td>
                     <td className="px-4 py-2">{money(r.avgPrice, r.currency)}</td>
