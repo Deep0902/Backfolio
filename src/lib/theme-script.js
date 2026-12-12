@@ -5,5 +5,5 @@ export const THEME_COLORS = { light: "#ffffff", dark: "#121212" }; // browser/ph
 export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");
 if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
 document.documentElement.classList.toggle("dark",t==="dark");
-var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dark"?"${THEME_COLORS.dark}":"${THEME_COLORS.light}";}catch(e){}})();`;
+document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"${THEME_COLORS.dark}":"${THEME_COLORS.light}";});}catch(e){}})();`;
 
