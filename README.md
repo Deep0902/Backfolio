@@ -1,6 +1,10 @@
-# StockSim: paper-trading stock simulator
+# Backfolio: paper-trading stock simulator
 
-StockSim is a web app for practising stock trading with **virtual money and live market
+> **Name:** the app was renamed from StockSim to Backfolio. The browser storage keys
+> (`stocksim-guest`, `stocksim-theme`), the `stocksim-session` cookie and the database name are
+> kept on purpose, so existing guest portfolios, theme choices and sign-ins keep working.
+
+Backfolio is a web app for practising stock trading with **virtual money and live market
 prices**. You can search any NSE, BSE or US stock, see its price chart and key statistics,
 buy and sell shares, and track your portfolio's profit and loss as prices change. Every order
 is logged with its exact date and time.
@@ -340,8 +344,8 @@ npm run build
 npm start
 ```
 1. Open http://localhost:3000 in Chrome or Edge. **Expected:** an **Install** icon appears in
-   the address bar (or use ⋮ → *Install StockSim*).
-2. Install it. **Expected:** StockSim opens in its own window with the blue chart icon.
+   the address bar (or use ⋮ → *Install Backfolio*).
+2. Install it. **Expected:** Backfolio opens in its own window with the blue chart icon.
 3. **Phone** (after deploying to an HTTPS address): Chrome → ⋮ → *Add to Home screen*, or
    Safari → Share → *Add to Home Screen*.
 4. **Offline test:** DevTools → Network → *Offline*, then reload. **Expected:** pages you

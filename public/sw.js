@@ -1,4 +1,4 @@
-// StockSim service worker
+// Backfolio service worker
 // - static files (JS/CSS/icons): cache-first (they have unique names, safe to cache)
 // - pages: network-first, fall back to the cached copy, then to the offline page
 // - /api/*: never cached (prices, trades and login must always be live)

@@ -19,7 +19,7 @@ export default function Footer() {
     <footer className="mt-6 border-t border-gray-200 bg-white">
       <div className="mx-auto flex flex-col items-center gap-3 px-4 py-6 text-center text-xs text-gray-500 sm:flex-row sm:justify-between sm:text-left">
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-gray-700">StockSim · Paper trading simulator</p>
+          <p className="text-sm font-semibold text-gray-700">Backfolio · Paper trading simulator</p>
           <p>Virtual money only · prices from Yahoo Finance (may be delayed) · not investment advice</p>
         </div>
         <div className="flex flex-col items-center gap-2 sm:items-end">

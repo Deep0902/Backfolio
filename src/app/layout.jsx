@@ -11,7 +11,9 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 const SEO_KEYWORDS = [
-  "StockSim",
+  "Backfolio",
+  "Backfolio app",
+  "Backfolio stock simulator",
   "stock simulator",
   "stock market simulator",
   "stock trading simulator",
@@ -103,7 +105,7 @@ export const metadata = {
   keywords: SEO_KEYWORDS,
   verification: { google: "swYWBYzRd8DK9pNsdXamVLGlCI1aVnFioBJk-H4gqaA" },
   robots: { index: true, follow: true },
-  appleWebApp: { capable: true, title: "StockSim", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Backfolio", statusBarStyle: "default" },
 };
 
 // viewportFit "cover": the page is drawn under the phone's status and gesture bars, so they show

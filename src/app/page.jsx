@@ -31,7 +31,7 @@ const jsonLd = {
       "@id": websiteId,
       url: SITE_URL,
       name: SITE_NAME,
-      alternateName: "StockSim Paper Trading",
+      alternateName: "Backfolio Paper Trading",
       inLanguage: "en-IN",
       publisher: { "@id": organizationId },
     },

@@ -13,7 +13,7 @@ export default function Navbar() {
         <Link href="/" className="order-1 flex shrink-0 items-center gap-2 text-lg font-semibold">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon.svg" alt="" width={28} height={28} className="h-7 w-7" />
-          StockSim
+          Backfolio
         </Link>
         <nav className="order-2 hidden gap-4 text-sm text-gray-600 sm:flex">
           <Link href="/portfolio" className="hover:text-black">Portfolio</Link>
