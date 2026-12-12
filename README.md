@@ -310,6 +310,20 @@ None of these change your holdings.
 4. Speed: `COUNT_UP_SECONDS` at the top of `src/components/CountUp.jsx` (0.35 s) sets the
    animation length everywhere.
 
+### Flow 13d: Phone layout
+1. Open the app on a phone (or DevTools → device mode, < 640 px wide).
+2. **Top bar:** logo on the left, theme button and Sign out on the right, all on one line;
+   the search bar is on the line below. The bar stays pinned at the top while scrolling.
+3. **Floating bottom bar:** a rounded bar with **Portfolio** and **Orders** floats above the
+   bottom edge. The blue highlight **slides** to the tapped tab. On stock pages it fades out.
+   It's hidden on wider screens, where the links are in the top bar.
+4. **Installed app (PWA):** the area behind the status bar and the gesture bar matches the app
+   (white/light grey, or black in dark mode) and changes with the theme. If you installed the
+   app before this change and still see blue, uninstall and reinstall it: phones keep the old
+   colours from the first install.
+5. **Footer:** app name, disclaimers, and GitHub, LinkedIn and Portfolio links (open in a new
+   tab). On phones it sits above the floating bar, never under it.
+
 ### Flow 14: Hidden tab and network problems
 - **Tab hidden** (another tab or minimised): price updates pause to save API calls. They
   resume as soon as you come back.
@@ -466,6 +480,8 @@ src/
     GuestWelcome.jsx                   guest welcome pop-up (Portfolio, Orders)
     PortfolioSwitcher.jsx              portfolio dropdown + New / Rename / Delete
     ThemeToggle.jsx                    light / dark button
+    BottomNav.jsx                      floating bottom bar (phones)
+    Footer.jsx                         footer with disclaimers and author links
     CountUp.jsx                        animated live numbers (adapted from React Bits Count Up)
   lib/
     yahoo.js                Yahoo client, cache, quote formatting (server)
