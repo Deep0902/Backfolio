@@ -2,7 +2,7 @@
 import Link from "next/link";
 import CountUp from "./CountUp";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuotes } from "@/lib/hooks";
 import { money, pct, pnlColor, signedMoney, dateTime } from "@/lib/format";
 import { usePortfolioState, computeHoldings, toggleWatch } from "@/lib/store";
@@ -21,6 +21,10 @@ export default function StockView() {
   const buys = state.orders.filter((o) => o.symbol === symbol && o.side === "BUY").sort((a, b) => a.timestamp - b.timestamp);
   const watched = state.watchlist.includes(symbol);
   const [period, setPeriod] = useState({ range: "1D", startPrice: null });
+
+  useEffect(() => {
+    if (q?.name) document.title = `${q.name} | Backfolio`;
+  }, [q?.name]);
 
   if (!q && missing.includes(symbol)) {
     return (
@@ -74,12 +78,24 @@ export default function StockView() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <PriceChart symbol={symbol} livePrice={q.price} onRangeData={setPeriod} />
           <StockDetails q={q} />
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
+          <div className="w-full rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm">
+            <a
+              href="https://numerate-stocks.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full font-medium text-blue-500 hover:text-blue-700 hover:underline"
+              aria-label="Open Numerate profit calculator in a new tab"
+            >
+              Planning your next trade? Check profit, tax and future value with
+              Numerate ↗
+            </a>
+          </div>
           <TradePanel quote={q} />
           {h && (
             <div className="rounded-lg border border-gray-200 bg-white p-4 text-sm">

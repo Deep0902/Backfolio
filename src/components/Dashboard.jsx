@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import GuestWelcome from "./GuestWelcome";
 import PortfolioSwitcher from "./PortfolioSwitcher";
@@ -60,6 +61,7 @@ function todayPnl(symbol, orders, quote) {
 
 export default function Dashboard({ headingLevel = "h1" }) {
   const Heading = headingLevel;
+  const [sort, setSort] = useState({ key: "stock", direction: "asc" });
   const state = usePortfolioState();
   const { holdings, realized } = computeHoldings(state.orders);
   const { quotes, updatedAt } = useQuotes([...holdings.map((h) => h.symbol), ...state.watchlist]);
@@ -77,6 +79,32 @@ export default function Dashboard({ headingLevel = "h1" }) {
   const dayPnl = sumBy(rows, (r) => r.dayPnl);
   const total = { ...realized };
   for (const [c, v] of Object.entries(unrealized)) total[c] = (total[c] || 0) + v;
+
+  function toggleSort(key) {
+    setSort((current) => ({
+      key,
+      direction: current.key === key && current.direction === "asc" ? "desc" : "asc",
+    }));
+  }
+
+  const sortValues = {
+    stock: (r) => r.name || r.symbol,
+    qty: (r) => r.qty,
+    avgPrice: (r) => r.avgPrice,
+    invested: (r) => r.invested,
+    currentValue: (r) => r.value,
+    pnl: (r) => r.pnl,
+    dayPnl: (r) => r.dayPnl,
+  };
+  const sortedRows = [...rows].sort((a, b) => {
+    const av = sortValues[sort.key](a);
+    const bv = sortValues[sort.key](b);
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    const comparison = typeof av === "string" ? av.localeCompare(bv) : av - bv;
+    return sort.direction === "asc" ? comparison : -comparison;
+  });
 
   function reset() {
     if (confirm(`Reset "${state.portfolios.find((p) => p.id === state.activePortfolio)?.name}"? Its holdings and orders will be cleared. Other portfolios and your watchlist are kept.`)) resetPortfolio();
@@ -143,11 +171,23 @@ export default function Dashboard({ headingLevel = "h1" }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs text-gray-500">
-                <tr>{["Stock", "Qty", "Avg price", "Invested", "Current value", "P&L", "Day P&L"].map((h) =>
-                  <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
+                <tr>{[
+                  ["stock", "Stock"],
+                  ["qty", "Qty"],
+                  ["avgPrice", "Avg price"],
+                  ["invested", "Invested"],
+                  ["currentValue", "Current value"],
+                  ["pnl", "P&L"],
+                  ["dayPnl", "Day P&L"],
+                ].map(([key, label]) =>
+                  <th key={key} onClick={() => toggleSort(key)}
+                    aria-sort={sort.key === key ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
+                    className="cursor-pointer px-4 py-2 font-medium hover:bg-gray-100">
+                    {label}{sort.key === key && <span className="ml-1">{sort.direction === "asc" ? "▲" : "▼"}</span>}
+                  </th>)}</tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {sortedRows.map((r) => (
                   <tr key={r.symbol} className="border-t border-gray-100">
                     <td className="px-4 py-2">
                       <Link href={`/stock/${encodeURIComponent(r.symbol)}`} className="font-medium text-blue-600 hover:underline">{r.name || r.symbol}</Link>

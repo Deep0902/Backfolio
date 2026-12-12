@@ -127,10 +127,10 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       {/* bottom padding on phones keeps the footer clear of the floating bottom bar + gesture bar */}
-      <body className="min-h-full bg-gray-50 pb-[calc(env(safe-area-inset-bottom)+5rem)] font-sans text-gray-900 sm:pb-0">
+      <body className="flex min-h-dvh flex-col bg-gray-50 pb-[calc(env(safe-area-inset-bottom)+5rem)] font-sans text-gray-900 sm:pb-0">
         <RegisterSW />
         <Navbar />
-        <main className="mx-auto  px-4 py-6">{children}</main>
+        <main className="mx-auto flex w-full flex-1 flex-col px-4 py-6">{children}</main>
         <Footer />
         {/* usePathname is request-time data, so it sits in Suspense (cacheComponents) */}
         <Suspense fallback={<BottomNavBar pathname={null} />}>
