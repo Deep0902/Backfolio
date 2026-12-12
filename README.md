@@ -52,6 +52,9 @@ npm start
 | **Stock page** | Live price, today's change, market status, price chart (1D to 5Y), key statistics, Buy/Sell panel, your position |
 | **Paper trading** | Market orders filled instantly at the live price. No cash balance or spending limit: buy as much as you like |
 | **Portfolio** | Total invested, current value, unrealised, realised and today's P&L, holdings table, watchlist |
+| **Multiple portfolios** | Separate portfolios (e.g. "Long term", "Ideas") so holdings never mix. Everyone starts with **Portfolio 1** |
+| **Light / dark theme** | 🌙 / ☀️ button in the top bar; remembered per browser, follows the device setting by default |
+| **Smooth live numbers** | Prices and P&L that refresh every 5 s glide to the new value (React Bits Count Up) instead of jumping |
 | **Order history** | Every buy and sell with date and time, filters, CSV export, and **editable orders** (date, time and quantity; re-priced at the real market price) |
 | **Guest or signed in** | Trade without signing in (data in this browser), or sign in with iron-session (data in MongoDB) |
 | **Installable app** | PWA: install on desktop or phone, with an offline screen when there's no internet |
@@ -160,7 +163,9 @@ Variations:
 
 ### Flow 5: Buy more of a stock you already own (averaging)
 1. Buy 10 shares, then later buy 5 more at a different price.
-2. **Expected:** Your position shows **15 shares**, and the average price is the weighted
+2. **Expected:** Your position shows **15 shares**, and under it **"Purchased in 2 buys"**
+   with each buy's date and time, quantity and price. A single buy shows **"Purchased on"**
+   with its date. The average price is the weighted
    average of both buys. Invested = the total paid.
 
 ### Flow 6: Sell shares
@@ -262,13 +267,48 @@ None of these change your holdings.
 
 ### Flow 13: Reset the portfolio
 1. Portfolio page → **Reset** (top right) → confirm.
-2. **Expected:** holdings and order history are cleared, and every figure (including Today's
-   P&L) is back to ₹0. The watchlist is kept.
-3. **Reset everything** (red button) → confirm. **Expected:** the same, and the watchlist is
-   emptied too.
+2. **Expected:** the **current portfolio's** holdings and orders are cleared, and every figure
+   (including Today's P&L) is back to ₹0. Other portfolios and the watchlist are kept.
+3. **Reset everything** (red button) → confirm. **Expected:** every portfolio and its orders,
+   and the watchlist, are deleted. You're left with one empty **Portfolio 1**.
 4. Buy a stock right after resetting. **Expected:** Today's P&L starts near ₹0 and only moves
    with the price from your buy price.
 5. Clicking **Cancel** on either confirmation changes nothing.
+
+### Flow 13a: Multiple portfolios
+1. The **Portfolio** dropdown is at the top of the Portfolio and Orders pages, and in the
+   trade panel on stock pages. New users (and guests) start with **Portfolio 1**.
+2. Click **+ New**, type a name (e.g. `Ideas`) → OK. **Expected:** it becomes the active
+   portfolio and is empty.
+3. Buy a stock. **Expected:** it appears only in `Ideas`. Switch back to Portfolio 1 with the
+   dropdown. **Expected:** the stock isn't there; holdings, P&L and orders change completely.
+4. Everything follows the active portfolio: holdings, P&L, Orders page, CSV export, edit,
+   delete, Reset, and the trade panel (buys and sells go into it; "You hold" counts only it).
+   You can't sell shares that are held in a different portfolio.
+5. **Rename** changes the name (names must be unique). **Delete** removes the portfolio and all
+   its orders after a confirmation; it's disabled when only one portfolio is left.
+6. The active portfolio is remembered (in MongoDB when signed in, in this browser for guests).
+   The watchlist is shared by all portfolios.
+7. **Existing data:** accounts and guest data from before this feature are upgraded
+   automatically. All earlier orders appear in **Portfolio 1**; nothing is lost.
+
+### Flow 13b: Light and dark theme
+1. Click **🌙** in the top bar. **Expected:** the whole app, including the chart, switches to a neutral dark
+   theme (black page, dark-gray panels, gray text);
+   the button becomes **☀️**.
+2. Refresh, or open another page. **Expected:** it stays dark, with no white flash on load.
+3. With no choice saved, the app follows the phone/computer's light/dark setting.
+4. In the installed app (PWA), the phone's status bar follows the theme too.
+
+### Flow 13c: Smooth number updates
+1. Open the Portfolio page (with holdings) or a stock page during market hours.
+2. **Expected:** when prices refresh (every 5 s), Current value, Unrealised/Today's/Overall
+   P&L, holding values and P&L, watchlist prices, the stock price and its change, and the trade
+   panel's price/estimate glide to the new value instead of jumping. Figures that don't change
+   with prices (invested, average price, realised P&L) don't animate.
+3. Opening a page shows the real values straight away (no count-up from 0).
+4. Speed: `COUNT_UP_SECONDS` at the top of `src/components/CountUp.jsx` (0.35 s) sets the
+   animation length everywhere.
 
 ### Flow 14: Hidden tab and network problems
 - **Tab hidden** (another tab or minimised): price updates pause to save API calls. They
@@ -346,7 +386,10 @@ npm start
 | `POST /api/auth/logout` | Ends the session |
 | `GET /api/auth/me` | `{ userId }` of the signed-in user (null if signed out) |
 | `GET /api/portfolio` | Watchlist and all orders |
-| `POST /api/portfolio/reset` | Deletes your orders; with `{ all: true }` also empties the watchlist |
+| `POST /api/portfolio/reset` | Deletes the active portfolio's orders; with `{ all: true }` deletes all portfolios, orders and the watchlist (back to one empty Portfolio 1) |
+| `POST /api/portfolios` | `{ name }` → creates a portfolio and makes it active |
+| `PATCH /api/portfolios` | `{ id, active: true }` switches to it; `{ id, name }` renames it |
+| `DELETE /api/portfolios` | `{ id }` → deletes it and its orders (not the last one) |
 | `GET /api/orders` | Your orders, newest first |
 | `POST /api/orders` | `{ symbol, side, qty }` → places a trade at the live price |
 | `DELETE /api/orders/:id` | Deletes the order (refused if a later sell depends on it) |
@@ -383,8 +426,8 @@ Everything is stored as plain documents. Nothing is encrypted.
 
 | Collection | Document |
 |---|---|
-| `users` | `{ userId, watchlist[], createdAt }`, created on first sign-in |
-| `orders` | `{ userId, symbol, name, currency, side, qty, price, value, timestamp }`, plus `edited, priceTime` after an edit |
+| `users` | `{ userId, watchlist[], portfolios: [{ id, name }], activePortfolio, createdAt }`, created on first sign-in |
+| `orders` | `{ userId, portfolioId, symbol, name, currency, side, qty, price, value, timestamp }`, plus `edited, priceTime` after an edit |
 
 - **Price is set on the server:** when you trade, the server fetches the live price itself and
   checks your shares in the database (for sells). The browser only sends symbol, side and quantity.
@@ -421,6 +464,9 @@ src/
     LoginForm.jsx, UserMenu.jsx        sign in form; Sign out button (hidden for guests)
     RegisterSW.jsx                     registers the service worker
     GuestWelcome.jsx                   guest welcome pop-up (Portfolio, Orders)
+    PortfolioSwitcher.jsx              portfolio dropdown + New / Rename / Delete
+    ThemeToggle.jsx                    light / dark button
+    CountUp.jsx                        animated live numbers (adapted from React Bits Count Up)
   lib/
     yahoo.js                Yahoo client, cache, quote formatting (server)
     site.js                 SEO: site URL, per-page titles/descriptions/keywords
@@ -435,7 +481,23 @@ src/
 
 ### Tech stack
 Next.js 16 (App Router), React 19, Tailwind CSS 4, MongoDB (official driver), iron-session 8,
-lightweight-charts 5, yahoo-finance2.
+lightweight-charts 5, yahoo-finance2, motion (for Count Up).
+
+### Portfolios, theme and animations
+- **Portfolios:** every order has a `portfolioId`. The browser store (`src/lib/store.js`) always
+  exposes only the active portfolio's orders, so all pages are scoped to it automatically.
+  Guest data in localStorage (`stocksim-guest`) is
+  `{ portfolios, active, orders (all, tagged), watchlist }`. Old `{ orders, watchlist }` data
+  is upgraded on read. Signed-in accounts are upgraded by `getAccount` in
+  `src/lib/portfolio.js` (it adds Portfolio 1 and tags old orders).
+- **Theme:** `src/lib/theme.js` + `theme-script.js`. A `dark` class on `<html>`, saved in
+  localStorage (`stocksim-theme`). `globals.css` remaps the Tailwind colours the app uses under
+  `.dark` (grey scale flipped, dark tints), so components need no `dark:` classes. The chart
+  gets its colours from `useTheme()`.
+- **Count Up:** `src/components/CountUp.jsx`, based on React Bits Count Up, but with a
+  fixed-length motion `animate()` tween instead of a spring (`COUNT_UP_SECONDS`). It
+  takes a `format` function so ₹/$, Indian grouping, signs and % keep working, and it
+  starts at the current value.
 
 ### SEO and Google Search Console
 - **Per-page metadata:** uses Next's built-in Metadata API, not react-helmet. Every tag is in

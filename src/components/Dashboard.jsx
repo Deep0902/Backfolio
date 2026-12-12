@@ -1,13 +1,16 @@
 "use client";
 import Link from "next/link";
 import GuestWelcome from "./GuestWelcome";
+import PortfolioSwitcher from "./PortfolioSwitcher";
+import CountUp from "./CountUp";
 import { useQuotes } from "@/lib/hooks";
 import { usePortfolioState, computeHoldings, resetPortfolio, toggleWatch } from "@/lib/store";
 import { money, pct, pnlColor, signedMoney } from "@/lib/format";
 
 // One line per currency, e.g. "+₹1,200.00" and "-$35.00". Amounts in different currencies
 // are never added together.
-function PerCurrency({ label, amounts, signed = false, colored = false, extra }) {
+// live = the value changes with the 5-second price refresh, so it animates (CountUp)
+function PerCurrency({ label, amounts, signed = false, colored = false, extra, live = false }) {
   const curs = Object.keys(amounts);
   if (!curs.length) curs.push("INR");
   return (
@@ -17,7 +20,8 @@ function PerCurrency({ label, amounts, signed = false, colored = false, extra })
         const v = amounts[c] ?? 0;
         return (
           <p key={c} className={`mt-1 text-lg font-semibold ${colored ? pnlColor(v) : ""}`}>
-            {signed ? signedMoney(v, c) : money(v, c)}
+            {live ? <CountUp to={v} format={(x) => (signed ? signedMoney(x, c) : money(x, c))} />
+                  : signed ? signedMoney(v, c) : money(v, c)}
             {extra && <span className="ml-1 text-sm font-normal">{extra(c)}</span>}
             {curs.length > 1 && <span className="ml-1 text-xs font-normal text-gray-400">{c}</span>}
           </p>
@@ -75,10 +79,10 @@ export default function Dashboard({ headingLevel = "h1" }) {
   for (const [c, v] of Object.entries(unrealized)) total[c] = (total[c] || 0) + v;
 
   function reset() {
-    if (confirm("Reset portfolio? All holdings and order history will be cleared. Your watchlist is kept.")) resetPortfolio();
+    if (confirm(`Reset "${state.portfolios.find((p) => p.id === state.activePortfolio)?.name}"? Its holdings and orders will be cleared. Other portfolios and your watchlist are kept.`)) resetPortfolio();
   }
   function resetAll() {
-    if (confirm("Reset EVERYTHING? Holdings, order history and your watchlist will all be deleted. This can't be undone."))
+    if (confirm("Reset EVERYTHING? All portfolios, their holdings and orders, and your watchlist will be deleted, leaving one empty Portfolio 1. This can't be undone."))
       resetPortfolio(true);
   }
   if (state.loading) return <p className="py-20 text-center text-gray-500">Loading portfolio…</p>;
@@ -98,7 +102,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Heading className="mr-auto text-xl font-semibold">Portfolio</Heading>
         {(updatedAt || state.error) && (
-          <p className="order-last w-full whitespace-nowrap text-xs text-gray-400 sm:order-none sm:w-auto">
+          <p className="order-last w-full whitespace-nowrap text-xs text-gray-400 sm:order-0 sm:w-auto">
             {updatedAt && <>Live · updated {updatedAt.toLocaleTimeString()}</>}
             {state.error && <span className="ml-2 text-red-600">{state.error}</span>}
           </p>
@@ -108,6 +112,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
           <button onClick={resetAll} className="whitespace-nowrap rounded border border-red-300 px-2 py-1 text-red-600 hover:bg-red-50">Reset everything</button>
         </div>
       </div>
+      <PortfolioSwitcher />
 
       {/* {state.guest && (
         <p className="rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-800">
@@ -117,16 +122,16 @@ export default function Dashboard({ headingLevel = "h1" }) {
       )} */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         <PerCurrency label="Total invested" amounts={invested} />
-        <PerCurrency label="Current value" amounts={current} />
-        <PerCurrency label="Unrealised P&L" amounts={unrealized} signed colored
-          extra={(c) => `(${pct(invested[c] ? (unrealized[c] / invested[c]) * 100 : 0)})`} />
-        <PerCurrency label="Today's P&L" amounts={dayPnl} signed colored />
+        <PerCurrency label="Current value" amounts={current} live />
+        <PerCurrency label="Unrealised P&L" amounts={unrealized} signed colored live
+          extra={(c) => <>(<CountUp to={invested[c] ? (unrealized[c] / invested[c]) * 100 : 0} format={pct} />)</>} />
+        <PerCurrency label="Today's P&L" amounts={dayPnl} signed colored live />
         <PerCurrency label="Realised P&L" amounts={realized} signed colored />
       </div>
       <p className="text-sm">
         Overall P&amp;L (realised + unrealised):{" "}
         {(Object.keys(total).length ? Object.entries(total) : [["INR", 0]]).map(([c, v], i) => (
-          <b key={c} className={pnlColor(v)}>{i > 0 && " · "}{signedMoney(v, c)}</b>
+          <b key={c} className={pnlColor(v)}>{i > 0 && " · "}<CountUp to={v} format={(x) => signedMoney(x, c)} /></b>
         ))}
       </p>
 
@@ -138,7 +143,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs text-gray-500">
-                <tr>{["Stock", "Qty", "Avg price", "LTP", "Invested", "Current value", "P&L", "Day P&L"].map((h) =>
+                <tr>{["Stock", "Qty", "Avg price", "Invested", "Current value", "P&L", "Day P&L"].map((h) =>
                   <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
@@ -150,13 +155,14 @@ export default function Dashboard({ headingLevel = "h1" }) {
                     </td>
                     <td className="px-4 py-2">{r.qty}</td>
                     <td className="px-4 py-2">{money(r.avgPrice, r.currency)}</td>
-                    <td className="px-4 py-2">{money(r.price, r.currency)}</td>
+                    {/* <td className="px-4 py-2">{money(r.price, r.currency)}</td> */}
                     <td className="px-4 py-2">{money(r.invested, r.currency)}</td>
-                    <td className="px-4 py-2">{money(r.value, r.currency)}</td>
+                    <td className="px-4 py-2"><CountUp to={r.value} format={(x) => money(x, r.currency)} /></td>
                     <td className={`px-4 py-2 font-medium ${pnlColor(r.pnl)}`}>
-                      {signedMoney(r.pnl, r.currency)}<div className="text-xs">{pct(r.pnl != null ? (r.pnl / r.invested) * 100 : null)}</div>
+                      <CountUp to={r.pnl} format={(x) => signedMoney(x, r.currency)} />
+                      <div className="text-xs"><CountUp to={r.pnl != null ? (r.pnl / r.invested) * 100 : null} format={pct} /></div>
                     </td>
-                    <td className={`px-4 py-2 ${pnlColor(r.dayPnl)}`}>{signedMoney(r.dayPnl, r.currency)}</td>
+                    <td className={`px-4 py-2 ${pnlColor(r.dayPnl)}`}><CountUp to={r.dayPnl} format={(x) => signedMoney(x, r.currency)} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -177,8 +183,8 @@ export default function Dashboard({ headingLevel = "h1" }) {
                 <li key={s} className="flex items-center justify-between border-t border-gray-100 px-4 py-2 text-sm first:border-t-0">
                   <Link href={`/stock/${encodeURIComponent(s)}`} className="font-medium text-blue-600 hover:underline">{s}</Link>
                   <span className="flex items-center gap-4">
-                    <span>{money(q?.price, q?.currency)}</span>
-                    <span className={`w-16 text-right ${pnlColor(q?.changePercent)}`}>{pct(q?.changePercent)}</span>
+                    <CountUp to={q?.price} format={(x) => money(x, q?.currency)} />
+                    <span className={`w-16 text-right ${pnlColor(q?.changePercent)}`}><CountUp to={q?.changePercent} format={pct} /></span>
                     <button onClick={() => toggleWatch(s)} className="text-gray-400 hover:text-red-600" title="Remove">✕</button>
                   </span>
                 </li>

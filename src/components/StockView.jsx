@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
+import CountUp from "./CountUp";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useQuotes } from "@/lib/hooks";
-import { money, pct, pnlColor, signedMoney } from "@/lib/format";
+import { money, pct, pnlColor, signedMoney, dateTime } from "@/lib/format";
 import { usePortfolioState, computeHoldings, toggleWatch } from "@/lib/store";
 import PriceChart from "./PriceChart";
 import TradePanel from "./TradePanel";
@@ -16,6 +17,8 @@ export default function StockView() {
   const q = quotes[symbol];
   const state = usePortfolioState();
   const h = computeHoldings(state.orders).holdings.find((x) => x.symbol === symbol);
+  // purchase dates: every buy of this stock in the active portfolio, oldest first
+  const buys = state.orders.filter((o) => o.symbol === symbol && o.side === "BUY").sort((a, b) => a.timestamp - b.timestamp);
   const watched = state.watchlist.includes(symbol);
   const [period, setPeriod] = useState({ range: "1D", startPrice: null });
 
@@ -52,13 +55,13 @@ export default function StockView() {
             <MarketBadge state={q.marketState} />
           </div>
           <p className="text-sm text-gray-500">{q.symbol} · {q.exchange}</p>
-          <p className="mt-2 text-3xl font-semibold">{money(q.price, cur)}</p>
+          <p className="mt-2 text-3xl font-semibold"><CountUp to={q.price} format={(x) => money(x, cur)} /></p>
           <p className={`text-sm font-medium ${pnlColor(moveAbs)}`}>
-            {signedMoney(moveAbs, cur)} ({pct(movePct)}) {LABELS[period.range] ?? "today"}
+            <CountUp to={moveAbs} format={(x) => signedMoney(x, cur)} /> (<CountUp to={movePct} format={pct} />) {LABELS[period.range] ?? "today"}
           </p>
           {!isDay && (
             <p className="text-xs text-gray-500">
-              from {money(period.startPrice, cur)} · today {signedMoney(q.change, cur)} ({pct(q.changePercent)})
+              from {money(period.startPrice, cur)} · today <CountUp to={q.change} format={(x) => signedMoney(x, cur)} /> (<CountUp to={q.changePercent} format={pct} />)
             </p>
           )}
         </div>
@@ -84,10 +87,25 @@ export default function StockView() {
               <div className="flex justify-between"><span className="text-gray-500">Shares</span><span>{h.qty}</span></div>
               <div className="flex justify-between"><span className="text-gray-500">Avg price</span><span>{money(h.avgPrice, cur)}</span></div>
               <div className="flex justify-between"><span className="text-gray-500">Invested</span><span>{money(h.invested, cur)}</span></div>
-              <div className="flex justify-between"><span className="text-gray-500">Current value</span><span>{money(q.price * h.qty, cur)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Current value</span><span><CountUp to={q.price * h.qty} format={(x) => money(x, cur)} /></span></div>
               <div className={`flex justify-between font-medium ${pnlColor(hPnl)}`}>
-                <span>P&amp;L</span><span>{signedMoney(hPnl, cur)} ({pct((hPnl / h.invested) * 100)})</span>
+                <span>P&amp;L</span><span><CountUp to={hPnl} format={(x) => signedMoney(x, cur)} /> (<CountUp to={(hPnl / h.invested) * 100} format={pct} />)</span>
               </div>
+              {buys.length > 0 && (
+                <div className="mt-3 border-t border-gray-100 pt-2">
+                  <p className="mb-1 text-xs font-medium text-gray-500">
+                    {buys.length === 1 ? "Purchased on" : `Purchased in ${buys.length} buys`}
+                  </p>
+                  <ul className="space-y-0.5 text-xs">
+                    {buys.map((b) => (
+                      <li key={b.id} className="flex justify-between gap-2">
+                        <span className="text-gray-700">{dateTime(b.timestamp)}</span>
+                        <span className="text-gray-500">{b.qty} × {money(b.price, cur)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
+import CountUp from "./CountUp";
 import { placeOrder, usePortfolioState, computeHoldings } from "@/lib/store";
+import PortfolioSwitcher from "./PortfolioSwitcher";
 import { money } from "@/lib/format";
 
 export default function TradePanel({ quote }) {
@@ -47,9 +49,10 @@ export default function TradePanel({ quote }) {
         </div>
       )}
 
+      <div className="mt-3"><PortfolioSwitcher compact /></div>
       <dl className="my-4 space-y-1 text-sm">
-        <div className="flex justify-between"><dt className="text-gray-500">Market price</dt><dd>{money(price, cur)}</dd></div>
-        <div className="flex justify-between font-medium"><dt>Estimated value</dt><dd>{money(total, cur)}</dd></div>
+        <div className="flex justify-between"><dt className="text-gray-500">Market price</dt><dd><CountUp to={price} format={(x) => money(x, cur)} /></dd></div>
+        <div className="flex justify-between font-medium"><dt>Estimated value</dt><dd><CountUp to={total} format={(x) => money(x, cur)} /></dd></div>
       </dl>
 
       <button onClick={submit} disabled={!price || n < 1 || busy}

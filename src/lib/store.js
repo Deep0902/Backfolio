@@ -7,22 +7,40 @@ import { useSyncExternalStore } from "react";
 import { checkHistory } from "./history";
 
 const LS_KEY = "stocksim-guest";
-const EMPTY = { loading: true, guest: false, orders: [], watchlist: [] };
+const DEFAULT_PORTFOLIO = { id: "default", name: "Portfolio 1" };
+// `orders` is always the ACTIVE portfolio's orders, so every page is scoped to it.
+const EMPTY = { loading: true, guest: false, orders: [], watchlist: [],
+                portfolios: [DEFAULT_PORTFOLIO], activePortfolio: DEFAULT_PORTFOLIO.id };
 let state = EMPTY;
 let started = false;
 const listeners = new Set();
 const emit = () => listeners.forEach((l) => l());
 
 // ---- guest storage ----
+// localStorage[LS_KEY] = { portfolios: [{id, name}], active, orders: [...all portfolios, each with
+// portfolioId], watchlist }. Older data ({ orders, watchlist } only) is upgraded on read: its
+// orders go into "Portfolio 1", so nothing is lost.
 function readGuest() {
-  try { return { orders: [], watchlist: [], ...JSON.parse(localStorage.getItem(LS_KEY)) }; }
-  catch { return { orders: [], watchlist: [] }; }
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { /* corrupt -> start fresh */ }
+  const portfolios = raw.portfolios?.length ? raw.portfolios : [DEFAULT_PORTFOLIO];
+  const active = portfolios.some((p) => p.id === raw.active) ? raw.active : portfolios[0].id;
+  const orders = (raw.orders || []).map((o) => (o.portfolioId ? o : { ...o, portfolioId: DEFAULT_PORTFOLIO.id }));
+  return { portfolios, active, orders, watchlist: raw.watchlist || [] };
 }
-function writeGuest(data) {
-  localStorage.setItem(LS_KEY, JSON.stringify({ orders: data.orders, watchlist: data.watchlist }));
-  state = { ...data, loading: false, guest: true };
+/** What the UI sees for guest data: only the active portfolio's orders. */
+function guestView(raw) {
+  return { portfolios: raw.portfolios, activePortfolio: raw.active, watchlist: raw.watchlist,
+           orders: raw.orders.filter((o) => o.portfolioId === raw.active), loading: false, guest: true };
+}
+function writeGuest(raw) {
+  localStorage.setItem(LS_KEY, JSON.stringify(raw));
+  state = guestView(raw);
   emit();
 }
+/** Replace the active portfolio's orders in the guest data. */
+const withActiveOrders = (raw, orders) =>
+  ({ ...raw, orders: [...raw.orders.filter((o) => o.portfolioId !== raw.active), ...orders] });
 
 /** Re-load the portfolio: from the server if signed in, else from localStorage. */
 export async function refreshPortfolio() {
@@ -30,9 +48,9 @@ export async function refreshPortfolio() {
     const r = await fetch("/api/portfolio", { cache: "no-store" });
     // Signed in -> account data. Anything else (not signed in, sign-in disabled, server
     // error) -> guest mode, which only needs localStorage and the public price APIs.
-    state = r.ok ? { ...(await r.json()), loading: false, guest: false } : { ...readGuest(), loading: false, guest: true };
+    state = r.ok ? { ...(await r.json()), loading: false, guest: false } : guestView(readGuest());
   } catch {
-    state = { ...readGuest(), loading: false, guest: true };
+    state = guestView(readGuest());
   }
   emit();
 }
@@ -95,23 +113,27 @@ export async function placeOrder({ symbol, side, qty }) {
     const held = computeHoldings(state.orders).holdings.find((h) => h.symbol === symbol)?.qty ?? 0;
     if (qty > held) return fail(`You only hold ${held} shares of ${symbol}.`);
   }
-  const order = { id: crypto.randomUUID(), symbol, name: q.name, currency: q.currency, side, qty,
-                  price: q.price, value: q.price * qty, timestamp: Date.now() };
-  writeGuest({ ...state, orders: [order, ...state.orders] });
+  const raw = readGuest();
+  const order = { id: crypto.randomUUID(), portfolioId: raw.active, symbol, name: q.name, currency: q.currency,
+                  side, qty, price: q.price, value: q.price * qty, timestamp: Date.now() };
+  writeGuest({ ...raw, orders: [order, ...raw.orders] });
   return { ok: true, order };
 }
 
 export async function toggleWatch(symbol) {
   if (!state.guest) return post("/api/watchlist", { symbol });
   const w = state.watchlist.includes(symbol) ? state.watchlist.filter((s) => s !== symbol) : [...state.watchlist, symbol];
-  writeGuest({ ...state, watchlist: w });
+  writeGuest({ ...readGuest(), watchlist: w });
   return { ok: true };
 }
 
-/** Reset: clears orders. With all = true it also clears the watchlist (complete reset). */
+/** Reset: clears the active portfolio's orders. With all = true: complete reset (every
+ *  portfolio, extra portfolios and the watchlist), leaving one empty "Portfolio 1". */
 export async function resetPortfolio(all = false) {
   if (!state.guest) return post("/api/portfolio/reset", { all });
-  writeGuest({ ...state, orders: [], watchlist: all ? [] : state.watchlist });
+  const raw = readGuest();
+  writeGuest(all ? { portfolios: [DEFAULT_PORTFOLIO], active: DEFAULT_PORTFOLIO.id, orders: [], watchlist: [] }
+                 : withActiveOrders(raw, []));
   return { ok: true };
 }
 
@@ -141,7 +163,7 @@ export async function editOrder(id, localDateTime, qty) {
   const orders = state.orders.map((o) => (o.id === id ? updated : o)).sort((a, b) => b.timestamp - a.timestamp);
   const check = checkHistory(orders);
   if (check.error) return fail(check.error);
-  writeGuest({ ...state, orders });
+  writeGuest(withActiveOrders(readGuest(), orders));
   return { ok: true, price: j.price, priceTime: j.priceTime, oldPrice: order.price };
 }
 
@@ -156,6 +178,59 @@ export async function deleteOrder(id) {
   const orders = state.orders.filter((o) => o.id !== id);
   const check = checkHistory(orders);
   if (check.error) return fail(`Can't delete: ${check.error}`);
-  writeGuest({ ...state, orders });
+  writeGuest(withActiveOrders(readGuest(), orders));
+  return { ok: true };
+}
+
+// ---- portfolios ----
+async function send(method, body) {
+  const r = await fetch("/api/portfolios", { method, headers: { "Content-Type": "application/json" },
+                                              body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) await refreshPortfolio();
+  return r.ok ? { ok: true, ...j } : fail(j.error || "Something went wrong");
+}
+const nameTaken = (raw, name, exceptId) =>
+  raw.portfolios.some((p) => p.id !== exceptId && p.name.toLowerCase() === name.toLowerCase());
+
+/** Create a portfolio and switch to it. */
+export async function createPortfolio(name) {
+  name = String(name || "").trim().slice(0, 40);
+  if (!state.guest) return send("POST", { name });
+  const raw = readGuest();
+  name ||= `Portfolio ${raw.portfolios.length + 1}`;
+  if (nameTaken(raw, name)) return fail("A portfolio with this name already exists.");
+  const p = { id: crypto.randomUUID(), name };
+  writeGuest({ ...raw, portfolios: [...raw.portfolios, p], active: p.id });
+  return { ok: true, portfolio: p };
+}
+
+/** Make a portfolio the active one (all pages then show and trade in it). */
+export async function switchPortfolio(id) {
+  if (!state.guest) return send("PATCH", { id, active: true });
+  const raw = readGuest();
+  if (!raw.portfolios.some((p) => p.id === id)) return fail("Portfolio not found.");
+  writeGuest({ ...raw, active: id });
+  return { ok: true };
+}
+
+export async function renamePortfolio(id, name) {
+  name = String(name || "").trim().slice(0, 40);
+  if (!name) return fail("Name can't be empty.");
+  if (!state.guest) return send("PATCH", { id, name });
+  const raw = readGuest();
+  if (nameTaken(raw, name, id)) return fail("A portfolio with this name already exists.");
+  writeGuest({ ...raw, portfolios: raw.portfolios.map((p) => (p.id === id ? { ...p, name } : p)) });
+  return { ok: true };
+}
+
+/** Delete a portfolio and its orders (the last portfolio can't be deleted). */
+export async function deletePortfolio(id) {
+  if (!state.guest) return send("DELETE", { id });
+  const raw = readGuest();
+  if (raw.portfolios.length === 1) return fail("You need at least one portfolio.");
+  const portfolios = raw.portfolios.filter((p) => p.id !== id);
+  writeGuest({ ...raw, portfolios, active: raw.active === id ? portfolios[0].id : raw.active,
+               orders: raw.orders.filter((o) => o.portfolioId !== id) });
   return { ok: true };
 }

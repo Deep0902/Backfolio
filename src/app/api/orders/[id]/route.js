@@ -33,8 +33,8 @@ export async function PATCH(request, { params }) {
 
   const changes = { timestamp: when, qty, price: hist.price, value: hist.price * qty, priceTime: hist.priceTime, edited: true };
 
-  // make sure no sell ends up selling shares that weren't held at that time
-  const all = await orders.find({ userId }).toArray();
+  // make sure no sell ends up selling shares that weren't held at that time (same portfolio only)
+  const all = await orders.find({ userId, portfolioId: order.portfolioId }).toArray();
   const check = checkHistory(all.map((o) => (o._id.equals(order._id) ? { ...o, ...changes } : o)));
   if (check.error) return NextResponse.json({ error: check.error }, { status: 400 });
 
@@ -51,8 +51,9 @@ export async function DELETE(request, { params }) {
   if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Unknown order." }, { status: 404 });
 
   const orders = (await getDb()).collection("orders");
-  const all = await orders.find({ userId }).toArray();
-  if (!all.some((o) => o._id.equals(id))) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+  const order = await orders.findOne({ _id: new ObjectId(id), userId });
+  if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+  const all = await orders.find({ userId, portfolioId: order.portfolioId }).toArray();
   const check = checkHistory(all.filter((o) => !o._id.equals(id)));
   if (check.error) return NextResponse.json({ error: `Can't delete: ${check.error}` }, { status: 400 });
 

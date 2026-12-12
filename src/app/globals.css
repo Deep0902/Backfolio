@@ -7,3 +7,40 @@
 /* hide number input spinners */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ---------- Dark theme ----------
+   Toggled by the "dark" class on <html> (see lib/theme.js). Instead of adding dark: classes
+   everywhere, the colours the app uses are remapped here: the grey scale is flipped into neutral
+   black/grays (no blue tint), white surfaces become dark-gray panels, and the light tints become dark tints. */
+.dark {
+  color-scheme: dark;
+  --color-gray-50: #000000;   /* page background */
+  --color-gray-100: #1a1a1a;
+  --color-gray-200: #2a2a2a;  /* borders */
+  --color-gray-300: #3d3d3d;
+  --color-gray-400: #808080;
+  --color-gray-500: #a3a3a3;
+  --color-gray-600: #bdbdbd;
+  --color-gray-700: #d4d4d4;
+  --color-gray-800: #e5e5e5;
+  --color-gray-900: #f2f2f2;  /* main text */
+  --color-gray-950: #fafafa;
+  --color-blue-50: #1f1f1f;
+  --color-blue-300: #404040;
+  --color-blue-500: #60a5fa;
+  --color-blue-600: #3b82f6;
+  --color-blue-800: #bfd4ff;
+  --color-red-50: #1f1414;
+  --color-red-100: #2b1818;
+  --color-red-300: #5c2b2b;
+  --color-red-600: #f05252;
+  --color-red-700: #f87171;
+  --color-green-50: #121f17;
+  --color-green-100: #16261c;
+  --color-green-600: #22a94f;
+  --color-green-700: #4ade80;
+  --color-amber-100: #2b2412;
+  --color-amber-700: #fbbf24;
+}
+.dark .bg-white { background-color: #121212; }          /* cards, navbar, inputs */
+.dark .text-black, .dark .hover\:text-black:hover { color: #f8fafc; }

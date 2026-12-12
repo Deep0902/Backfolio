@@ -1,6 +1,7 @@
 import { Geist } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import RegisterSW from "@/components/RegisterSW";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 import { SITE_URL, SITE_NAME, PAGES } from "@/lib/site";
 import "./globals.css";
 
@@ -21,7 +22,11 @@ export const viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${geist.variable} h-full antialiased`}>
+    // suppressHydrationWarning: the theme script adds the "dark" class before React loads
+    <html lang="en" className={`${geist.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-gray-50 font-sans text-gray-900">
         <RegisterSW />
         <Navbar />

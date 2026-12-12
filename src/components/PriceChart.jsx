@@ -1,8 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createChart, AreaSeries } from "lightweight-charts";
+import { useTheme } from "@/lib/theme";
 
 const RANGES = ["1D", "1W", "1M", "6M", "1Y", "5Y"];
+// chart colours per theme (the chart draws on a canvas, so CSS can't restyle it)
+const CHART_THEME = {
+  light: { bg: "#ffffff", text: "#6b7280", grid: "#f3f4f6" },
+  dark: { bg: "#121212", text: "#a3a3a3", grid: "#222222" },
+};
 
 export default function PriceChart({ symbol, livePrice, onRangeData }) {
   const el = useRef(null);
@@ -11,13 +17,13 @@ export default function PriceChart({ symbol, livePrice, onRangeData }) {
   const [range, setRange] = useState("1D");
   const [points, setPoints] = useState([]);
   const [status, setStatus] = useState("loading");
+  const theme = useTheme();
 
   // create the chart once
   useEffect(() => {
     const chart = createChart(el.current, {
       height: 320,
-      layout: { background: { color: "#ffffff" }, textColor: "#6b7280" },
-      grid: { vertLines: { visible: false }, horzLines: { color: "#f3f4f6" } },
+      grid: { vertLines: { visible: false } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true },
       autoSize: true,
@@ -26,6 +32,13 @@ export default function PriceChart({ symbol, livePrice, onRangeData }) {
     chartRef.current = chart;
     return () => chart.remove();
   }, []);
+
+  // re-colour when the theme changes
+  useEffect(() => {
+    const t = CHART_THEME[theme];
+    chartRef.current?.applyOptions({ layout: { background: { color: t.bg }, textColor: t.text },
+                                     grid: { horzLines: { color: t.grid } } });
+  }, [theme]);
 
   // load data for the selected range
   useEffect(() => {
@@ -50,7 +63,7 @@ export default function PriceChart({ symbol, livePrice, onRangeData }) {
     const up = points.length < 2 || (livePrice ?? points.at(-1).value) >= points[0].value;
     const c = up ? "#16a34a" : "#dc2626";
     seriesRef.current.applyOptions({ lineColor: c, topColor: up ? "rgba(22,163,74,0.25)" : "rgba(220,38,38,0.25)",
-                                     bottomColor: "rgba(255,255,255,0)" });
+                                     bottomColor: up ? "rgba(22,163,74,0)" : "rgba(220,38,38,0)" });
     seriesRef.current.setData(points);
     chartRef.current.timeScale().fitContent();
   }, [points]); // eslint-disable-line react-hooks/exhaustive-deps

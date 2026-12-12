@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import GuestWelcome from "./GuestWelcome";
+import PortfolioSwitcher from "./PortfolioSwitcher";
 import { useState } from "react";
 import { usePortfolioState, editOrder, deleteOrder } from "@/lib/store";
 import { dateTime, money } from "@/lib/format";
@@ -65,6 +66,7 @@ export default function OrderHistory() {
           ["🗑️", "Delete an order. Your profit and loss update automatically."],
           ["⬇️", "Export everything to a CSV file for Excel."],
         ]} />
+      <PortfolioSwitcher />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-xl font-semibold">Order history</h1>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Filter by symbol"
