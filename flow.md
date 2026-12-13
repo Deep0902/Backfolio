@@ -22,15 +22,6 @@ The following flows describe what to expect when using Backfolio.
 Guest welcome pop-ups appear once per page per visit. They appear again after refresh,
 and signed-in users do not see them.
 
-### Flow 0: Sign in and sign out
-
-1. Open `/login` directly.
-2. Enter a wrong password. The app shows "Invalid user ID or password".
-3. Enter `deep` / `deep`. The app opens the Portfolio page and shows the signed-in
-   account.
-4. Sign out to return to guest mode.
-5. Guest and account data remain separate. Guest trades are not copied into an account,
-   and account trades are not copied into browser storage.
 
 ### Flow 1: First visit
 
@@ -269,7 +260,6 @@ Prices, trades and login are never cached.
 ## Quick test checklist
 
 - [ ] Guest mode opens the Portfolio page without sign-in
-- [ ] Wrong password is rejected and `deep` / `deep` works
 - [ ] Guest data survives refresh and remains browser-local
 - [ ] Sign-in account data appears and sign-out restores guest data
 - [ ] Search finds `infosys` and opens `INFY.NS`
@@ -332,7 +322,6 @@ Account routes require sign-in:
 
 ### Authentication
 
-The current demo authentication uses `deep` / `deep`, stored in `src/lib/session.js`.
 The session is sealed by iron-session and stored in the `stocksim-session` cookie.
 
 This is intentionally simple and suitable for a demo. It is not a production
