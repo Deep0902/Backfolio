@@ -54,11 +54,6 @@ refresh.
 Account mode requires MongoDB and a session secret. Signed-in portfolios are saved
 in MongoDB and can be opened from another browser or device.
 
-The current demo login is:
-
-- **User ID:** `deep`
-- **Password:** `deep`
-
 This is a demo credential, not a complete production authentication system.
 
 ### Supported stock symbols
@@ -131,8 +126,6 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
-
-For account mode, open `/login` and use `deep` / `deep`.
 
 ### 5. Run production checks
 
@@ -221,7 +214,6 @@ The app creates the `users` and `orders` collections when needed.
 After deployment:
 
 - test guest trading;
-- test `deep` / `deep` account sign-in;
 - confirm MongoDB persistence;
 - test PWA installation;
 - open `/sitemap.xml` and `/robots.txt`;
@@ -255,7 +247,6 @@ watchlists and installable PWA support.
 - MongoDB optional for account mode
 
 ### Notes
-- Demo credentials are `deep` / `deep`
 - Market data uses Yahoo Finance's unofficial API
 - Educational use only; no real money or investment advice
 ```
