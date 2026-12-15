@@ -45,18 +45,26 @@ function sumBy(rows, fn) {
 // Today's P&L for one stock, counting only what happened today:
 //   value now − (shares held before today × yesterday's close) − today's buys + today's sells
 // So shares bought today only count from their buy price, not from yesterday's close.
+// Returns { pnl, base }: base = what the position was worth at the start of the day
+// (yesterday's close) plus today's buys, so pnl / base is today's % move.
 function todayPnl(symbol, orders, quote) {
-  if (quote?.price == null || quote.previousClose == null) return null;
+  if (quote?.price == null || quote.previousClose == null) return { pnl: null, base: null };
   const startOfDay = new Date().setHours(0, 0, 0, 0);
-  let heldBefore = 0, heldNow = 0, todayFlow = 0;
+  let heldBefore = 0, heldNow = 0, todayFlow = 0, todayBuys = 0;
   for (const o of orders) {
     if (o.symbol !== symbol) continue;
     const q = o.side === "BUY" ? o.qty : -o.qty;
     heldNow += q;
     if (o.timestamp < startOfDay) heldBefore += q;
-    else todayFlow += o.side === "BUY" ? -o.value : o.value;
+    else {
+      todayFlow += o.side === "BUY" ? -o.value : o.value;
+      if (o.side === "BUY") todayBuys += o.value;
+    }
   }
-  return heldNow * quote.price - heldBefore * quote.previousClose + todayFlow;
+  return {
+    pnl: heldNow * quote.price - heldBefore * quote.previousClose + todayFlow,
+    base: heldBefore * quote.previousClose + todayBuys,
+  };
 }
 
 export default function Dashboard({ headingLevel = "h1" }) {
@@ -70,13 +78,15 @@ export default function Dashboard({ headingLevel = "h1" }) {
     const price = quotes[h.symbol]?.price;
     const value = price != null ? price * h.qty : null;
     const pnl = value != null ? value - h.invested : null;
-    return { ...h, price, value, pnl, dayPnl: todayPnl(h.symbol, state.orders, quotes[h.symbol]) };
+    const day = todayPnl(h.symbol, state.orders, quotes[h.symbol]);
+    return { ...h, price, value, pnl, dayPnl: day.pnl, dayBase: day.base };
   });
   // every total is kept per currency
   const invested = sumBy(rows, (r) => r.invested);
   const current = sumBy(rows, (r) => r.value ?? r.invested);
   const unrealized = sumBy(rows, (r) => (r.value ?? r.invested) - r.invested);
   const dayPnl = sumBy(rows, (r) => r.dayPnl);
+  const dayBase = sumBy(rows, (r) => (r.dayPnl != null ? r.dayBase : null));
   const total = { ...realized };
   for (const [c, v] of Object.entries(unrealized)) total[c] = (total[c] || 0) + v;
 
@@ -153,7 +163,8 @@ export default function Dashboard({ headingLevel = "h1" }) {
         <PerCurrency label="Current value" amounts={current} live />
         <PerCurrency label="Unrealised P&L" amounts={unrealized} signed colored live
           extra={(c) => <>(<CountUp to={invested[c] ? (unrealized[c] / invested[c]) * 100 : 0} format={pct} />)</>} />
-        <PerCurrency label="Today's P&L" amounts={dayPnl} signed colored live />
+        <PerCurrency label="Today's P&L" amounts={dayPnl} signed colored live
+          extra={(c) => <>(<CountUp to={dayBase[c] ? (dayPnl[c] / dayBase[c]) * 100 : 0} format={pct} />)</>} />
         <PerCurrency label="Realised P&L" amounts={realized} signed colored />
       </div>
       <p className="text-sm">
@@ -197,12 +208,15 @@ export default function Dashboard({ headingLevel = "h1" }) {
                     <td className="px-4 py-2">{money(r.avgPrice, r.currency)}</td>
                     {/* <td className="px-4 py-2">{money(r.price, r.currency)}</td> */}
                     <td className="px-4 py-2">{money(r.invested, r.currency)}</td>
-                    <td className="px-4 py-2"><CountUp to={r.value} format={(x) => money(x, r.currency)} /></td>
+                    <td className={`px-4 py-2 font-medium ${pnlColor(r.pnl)}`}><CountUp to={r.value} format={(x) => money(x, r.currency)} /></td>
                     <td className={`px-4 py-2 font-medium ${pnlColor(r.pnl)}`}>
                       <CountUp to={r.pnl} format={(x) => signedMoney(x, r.currency)} />
                       <div className="text-xs"><CountUp to={r.pnl != null ? (r.pnl / r.invested) * 100 : null} format={pct} /></div>
                     </td>
-                    <td className={`px-4 py-2 ${pnlColor(r.dayPnl)}`}><CountUp to={r.dayPnl} format={(x) => signedMoney(x, r.currency)} /></td>
+                    <td className={`px-4 py-2 ${pnlColor(r.dayPnl)}`}>
+                      <CountUp to={r.dayPnl} format={(x) => signedMoney(x, r.currency)} />
+                      <div className="text-xs"><CountUp to={r.dayBase ? (r.dayPnl / r.dayBase) * 100 : null} format={pct} /></div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

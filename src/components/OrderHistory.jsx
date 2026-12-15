@@ -14,6 +14,7 @@ export default function OrderHistory() {
   const [editing, setEditing] = useState(null); // { id, value, qty }
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [sort, setSort] = useState({ key: "date", direction: "desc" }); // newest first
 
   // "YYYY-MM-DDTHH:mm" in the browser's local time, for <input type="datetime-local">
   const toLocalInput = (ts) => {
@@ -68,6 +69,31 @@ export default function OrderHistory() {
         o.symbol.toLowerCase().includes(query) ||
         (o.name || "").toLowerCase().includes(query)),
   );
+
+  // click a column header to sort, click again to flip (same as the Holdings table)
+  function toggleSort(key) {
+    setSort((current) => ({
+      key,
+      direction: current.key === key && current.direction === "asc" ? "desc" : "asc",
+    }));
+  }
+  const sortValues = {
+    date: (o) => o.timestamp,
+    stock: (o) => o.symbol,
+    side: (o) => o.side,
+    qty: (o) => o.qty,
+    price: (o) => o.price,
+    value: (o) => o.value,
+  };
+  const sortedList = [...list].sort((a, b) => {
+    const av = sortValues[sort.key](a);
+    const bv = sortValues[sort.key](b);
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    const comparison = typeof av === "string" ? av.localeCompare(bv) : av - bv;
+    return sort.direction === "asc" ? comparison : -comparison;
+  });
 
   function exportCsv() {
     const head =
@@ -175,22 +201,28 @@ export default function OrderHistory() {
             <thead className="bg-gray-50 text-left text-xs text-gray-500">
               <tr>
                 {[
-                  "Date & time",
-                  "Stock",
-                  "Side",
-                  "Qty",
-                  "Price",
-                  "Value",
-                  "",
-                ].map((h) => (
-                  <th key={h} className="px-4 py-2 font-medium">
-                    {h}
+                  ["date", "Date & time"],
+                  ["stock", "Stock"],
+                  ["side", "Side"],
+                  ["qty", "Qty"],
+                  ["price", "Price"],
+                  ["value", "Value"],
+                ].map(([key, label]) => (
+                  <th
+                    key={key}
+                    onClick={() => toggleSort(key)}
+                    aria-sort={sort.key === key ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
+                    className="cursor-pointer px-4 py-2 font-medium hover:bg-gray-100"
+                  >
+                    {label}
+                    {sort.key === key && <span className="ml-1">{sort.direction === "asc" ? "▲" : "▼"}</span>}
                   </th>
                 ))}
+                <th className="px-4 py-2 font-medium" />
               </tr>
             </thead>
             <tbody>
-              {list.map((o) => (
+              {sortedList.map((o) => (
                 <tr key={o.id} className="border-t border-gray-100">
                   <td className="whitespace-nowrap px-4 py-2 text-gray-600">
                     {editing?.id === o.id ? (

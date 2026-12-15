@@ -28,9 +28,11 @@ and simulated Buy/Sell panel.
 - Search NSE, BSE and US stocks by name or symbol.
 - View live quotes, charts and key statistics.
 - Place instant simulated market orders with virtual money.
-- Track holdings, invested value, current value and P&L.
+- Track holdings, invested value, current value (green or red for profit or loss) and P&L.
+- See today's P&L in rupees and as a %, for each holding and in total.
 - Use multiple named portfolios with separate orders and holdings.
 - Edit historical order timestamps and quantities, with automatic re-pricing.
+- Sort the Holdings and Orders tables by any column (click a header; click again to reverse).
 - Export order history to CSV.
 - Maintain a shared watchlist.
 - Trade as a guest in browser storage or sign in for MongoDB-backed persistence.
