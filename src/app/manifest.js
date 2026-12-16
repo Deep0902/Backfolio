@@ -1,9 +1,9 @@
 // Web app manifest -> served at /manifest.webmanifest (makes the app installable)
 export default function manifest() {
   return {
-    name: "Backfolio · Paper trading",
+    name: "Backfolio: Stock Market Simulator",
     short_name: "Backfolio",
-    description: "Simulated stock trading with live prices",
+    description: "Backfolio: free paper trading with live NSE, BSE and US stock prices",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

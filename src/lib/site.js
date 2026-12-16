@@ -15,7 +15,7 @@ export function pageMeta({ title, description, keywords, path }) {
     description,
     keywords,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path, siteName: SITE_NAME, type: "website", locale: "en_IN" },
+    openGraph: { title, images: ["/icons/icon-512.png"], description, url: path, siteName: SITE_NAME, type: "website", locale: "en_IN" },
     twitter: { card: "summary", title, description },
   };
 }
@@ -23,20 +23,20 @@ export function pageMeta({ title, description, keywords, path }) {
 export const PAGES = {
   home: {
     path: "/",
-    title: "Stock Portfolio Simulator & Paper Trading App | Backfolio",
-    description: "Simulate stock trades, test historical buy and sell dates, and track multi-currency portfolio P&L in real time—no sign-up required. Free stock market backtesting and paper trading sandbox.",
-    keywords: ["stock portfolio simulator", "paper trading app", "historical stock backtesting", "virtual stock trading", "stock P&L calculator", "multi-currency portfolio tracker", "free trading simulator"],
+    title: "Backfolio: Free Stock Market Simulator & Paper Trading App",
+    description: "Backfolio is a free stock market simulator. Simulate stock trades, test historical buy and sell dates, and track multi-currency portfolio P&L in real time—no sign-up required. Free stock market backtesting and paper trading sandbox.",
+    keywords: ["Backfolio", "Backfolio app", "stock portfolio simulator", "paper trading app", "historical stock backtesting", "virtual stock trading", "stock P&L calculator", "multi-currency portfolio tracker", "free trading simulator"],
   },
   portfolio: {
     path: "/portfolio",
-    title: "Live Virtual Portfolio & Multi-Currency P&L Tracker | Backfolio",
-    description: "Monitor your simulated stock holdings, unrealized gains, and realized profit and loss across multiple currencies in real time.",
-    keywords: ["virtual stock portfolio", "realized P&L tracker", "multi-currency stock holdings", "portfolio performance calculator", "simulated investment tracker"],
+    title: "Backfolio Portfolio: Live Virtual Holdings & P&L Tracker",
+    description: "Backfolio portfolio: monitor your simulated stock holdings, unrealized gains, and realized profit and loss across multiple currencies in real time.",
+    keywords: ["Backfolio portfolio", "virtual stock portfolio", "realized P&L tracker", "multi-currency stock holdings", "portfolio performance calculator", "simulated investment tracker"],
   },
   orders: {
     path: "/orders",
-    title: "Order History & Historical Trade Backtester | Backfolio",
-    description: "View, edit, and backtest your simulated buy and sell orders. Adjust trade timestamps to verify historical market prices and recalculate portfolio returns.",
-    keywords: ["stock order history", "backtest trade dates", "historical stock price lookup", "edit paper trades", "stock trade log"],
+    title: "Backfolio Orders: Order History & Historical Trade Backtester",
+    description: "Backfolio orders: view, edit, and backtest your simulated buy and sell orders. Adjust trade timestamps to verify historical market prices and recalculate portfolio returns.",
+    keywords: ["Backfolio orders", "stock order history", "backtest trade dates", "historical stock price lookup", "edit paper trades", "stock trade log"],
   },
 };

@@ -16,6 +16,7 @@ const jsonLd = {
       "@id": organizationId,
       name: SITE_NAME,
       url: SITE_URL,
+      sameAs: ["https://github.com/Deep0902/Stock-Simulator"],
       logo: {
         "@type": "ImageObject",
         "@id": `${logoUrl}#logo`,
@@ -31,7 +32,7 @@ const jsonLd = {
       "@id": websiteId,
       url: SITE_URL,
       name: SITE_NAME,
-      alternateName: "Backfolio Paper Trading",
+      alternateName: ["Backfolio App", "Backfolio Paper Trading", "Backfolio Stock Simulator"],
       inLanguage: "en-IN",
       publisher: { "@id": organizationId },
     },
@@ -39,7 +40,7 @@ const jsonLd = {
       "@type": "WebApplication",
       "@id": `${SITE_URL}/#application`,
       name: SITE_NAME,
-      alternateName: "Stock Portfolio Simulator",
+      alternateName: "Backfolio Stock Market Simulator",
       url: SITE_URL,
       description: PAGES.home.description,
       applicationCategory: "FinanceApplication",
@@ -70,7 +71,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section aria-labelledby="home-title">
         {/* main heading for search engines and screen readers; the visible UI starts below */}
-        <h1 id="home-title" className="sr-only">Stock Portfolio Simulator &amp; Paper Trading App</h1>
+        <h1 id="home-title" className="sr-only">Backfolio: Free Stock Market Simulator &amp; Paper Trading App</h1>
         <p className="sr-only">{PAGES.home.description}</p>
         <Dashboard headingLevel="h2" />
       </section>

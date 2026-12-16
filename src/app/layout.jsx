@@ -100,9 +100,12 @@ const SEO_KEYWORDS = [
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
-  title: { default: PAGES.home.title, template: `%s | ${SITE_NAME}` },
+  title: { default: PAGES.home.title, template: `${SITE_NAME} | %s` },
   description: PAGES.home.description,
   keywords: SEO_KEYWORDS,
+  authors: [{ name: "Deep Rakesh", url: "https://deeprakesh.vercel.app/about" }],
+  creator: "Deep Rakesh",
+  openGraph: { siteName: SITE_NAME, title: PAGES.home.title, description: PAGES.home.description, url: "/", type: "website", images: ["/icons/icon-512.png"] },
   verification: { google: "swYWBYzRd8DK9pNsdXamVLGlCI1aVnFioBJk-H4gqaA" },
   robots: { index: true, follow: true },
   appleWebApp: { capable: true, title: "Backfolio", statusBarStyle: "default" },
