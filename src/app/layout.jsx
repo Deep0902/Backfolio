@@ -128,6 +128,9 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${geist.variable} h-full bg-gray-50 antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Google Tag Manager */}
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MQWJL35D" />
+        <script dangerouslySetInnerHTML={{ __html: "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());" }} />
       </head>
       {/* bottom padding on phones keeps the footer clear of the floating bottom bar + gesture bar */}
       <body className="flex min-h-dvh flex-col bg-gray-50 pb-[calc(env(safe-area-inset-bottom)+5rem)] font-sans text-gray-900 sm:pb-0">
