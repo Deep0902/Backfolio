@@ -7,6 +7,12 @@ track portfolio P&L and test historical trade dates without risking real funds.
 > Backfolio was formerly named StockSim. Existing browser-storage keys, the session
 > cookie and database name remain compatible with older installations.
 
+## Try it
+
+- **Live app:** https://back-folio.vercel.app/
+- **Repository:** https://github.com/Deep0902/Backfolio
+- **Case study:** https://deeprakesh.vercel.app/portfolio/backfolio
+
 ## Screenshots
 
 ### Portfolio dashboard
