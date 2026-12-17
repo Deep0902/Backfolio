@@ -3,6 +3,7 @@ import Navbar from "@/components/Navbar";
 import { Suspense } from "react";
 import RegisterSW from "@/components/RegisterSW";
 import Footer from "@/components/Footer";
+import SmoothScroll from "@/components/SmoothScroll";
 import BottomNav, { BottomNavBar } from "@/components/BottomNav";
 import { THEME_SCRIPT, THEME_COLORS } from "@/lib/theme-script";
 import { SITE_URL, SITE_NAME, PAGES } from "@/lib/site";
@@ -134,6 +135,7 @@ export default function RootLayout({ children }) {
       </head>
       {/* bottom padding on phones keeps the footer clear of the floating bottom bar + gesture bar */}
       <body className="flex min-h-dvh flex-col bg-gray-50 pb-[calc(env(safe-area-inset-bottom)+5rem)] font-sans text-gray-900 sm:pb-0">
+        <SmoothScroll />
         <RegisterSW />
         <Navbar />
         <main className="mx-auto flex w-full flex-1 flex-col px-4 py-6">{children}</main>
