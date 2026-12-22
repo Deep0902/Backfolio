@@ -7,8 +7,8 @@ import CountUp from "./CountUp";
 import { useQuotes } from "@/lib/hooks";
 import { usePortfolioState, computeHoldings, resetPortfolio, toggleWatch } from "@/lib/store";
 import { money, pct, pnlColor, signedMoney } from "@/lib/format";
-import { limitHit } from "@/lib/limits";
-import { LimitBadge } from "./LimitsForm";
+import { limitHit, limitScale } from "@/lib/limits";
+import { LimitBadge, LimitBar } from "./LimitsForm";
 
 // One line per currency, e.g. "+₹1,200.00" and "-$35.00". Amounts in different currencies
 // are never added together.
@@ -82,7 +82,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
     const pnl = value != null ? value - h.invested : null;
     const day = todayPnl(h.symbol, state.orders, quotes[h.symbol]);
     const limits = state.limits?.[h.symbol];
-    return { ...h, price, value, pnl, dayPnl: day.pnl, dayBase: day.base, limits, hit: limitHit(price, limits) };
+    return { ...h, price, value, pnl, dayPnl: day.pnl, dayBase: day.base, limits, hit: limitHit(price, limits), scale: limitScale(price, limits) };
   });
   // every total is kept per currency
   const invested = sumBy(rows, (r) => r.invested);
@@ -137,7 +137,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
           ["🔍", "Search any stock at the top to see its chart and buy or sell."],
           ["💼", "Your holdings and profit or loss appear here, updated live."],
           ["⭐", "Add stocks to your watchlist to keep an eye on them."],
-          ["🎯", "Set an optional stop loss and target on a stock you hold. The row turns red or green when one is hit."],
+          ["🎯", "Set an optional stop loss and target on a stock you hold. The row shades towards red or green as the price gets closer to one."],
           ["💾", "Everything is saved in this browser."],
         ]} />
       {/* Phone: "Portfolio" + buttons on one line, live status below. sm+: all on one line. */}
@@ -203,15 +203,18 @@ export default function Dashboard({ headingLevel = "h1" }) {
               </thead>
               <tbody>
                 {sortedRows.map((r) => (
-                  <tr key={r.symbol} className={`border-t border-gray-100 ${r.hit === "low" ? "bg-red-50" : r.hit === "high" ? "bg-green-50" : ""}`}>
-                    {/* stop loss hit -> red row + red left edge; target hit -> green */}
-                    <td className={`border-l-4 px-4 py-2 ${r.hit === "low" ? "border-red-600" : r.hit === "high" ? "border-green-600" : "border-transparent"}`}>
+                  // the row and its left edge fade in red towards the stop loss, green towards the target;
+                  // --near is the strength: 0% = neutral, 100% = limit hit
+                  <tr key={r.symbol} style={{ "--near": `${Math.abs(r.scale ?? 0) * 100}%` }}
+                    className={`border-t border-gray-100 transition-colors duration-500 ${r.scale < 0 ? "bg-red-50/(--near)" : r.scale > 0 ? "bg-green-50/(--near)" : ""}`}>
+                    <td className={`border-l-4 px-4 py-2 transition-colors duration-500 ${r.scale < 0 ? "border-red-600/(--near)" : r.scale > 0 ? "border-green-600/(--near)" : "border-transparent"}`}>
                       <Link href={`/stock/${encodeURIComponent(r.symbol)}`} className="font-medium text-blue-600 hover:underline">{r.name || r.symbol}</Link>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-black">{r.symbol}<LimitBadge hit={r.hit} /></div>
                       {r.limits && (
-                        <div className="text-xs text-gray-400">
+                        <div className="w-fit text-xs text-gray-400">
                           {[r.limits.low != null && `SL ${money(r.limits.low, r.currency)}`,
                             r.limits.high != null && `T ${money(r.limits.high, r.currency)}`].filter(Boolean).join(" · ")}
+                          <div className="my-1 min-w-32"><LimitBar price={r.price} limits={r.limits} /></div>
                         </div>
                       )}
                     </td>

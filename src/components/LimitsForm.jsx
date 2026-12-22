@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { setLimits } from "@/lib/store";
-import { parseLimits } from "@/lib/limits";
+import { limitScale, parseLimits } from "@/lib/limits";
 import { pct, pnlColor } from "@/lib/format";
 
 /** "+5.20% from current price" under an input (red below the price, green above). */
@@ -81,4 +81,24 @@ export function LimitBadge({ hit }) {
   return hit === "low"
     ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">SL hit</span>
     : <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">Target hit</span>;
+}
+
+/** Red-to-green bar with a marker showing where the price is between the stop loss and the target.
+ *  A side with no limit stays gray. */
+export function LimitBar({ price, limits }) {
+  const scale = limitScale(price, limits);
+  if (scale == null) return null;
+  const { low, high } = limits;
+  const away = (l) => pct((Math.abs(price - l) / price) * 100).replace("+", "");
+  const text = [
+    low != null && (price <= low ? "Stop loss hit" : `${away(low)} above stop loss`),
+    high != null && (price >= high ? "Target hit" : `${away(high)} below target`),
+  ].filter(Boolean).join(" · ");
+  return (
+    <div role="img" aria-label={text} title={text}
+      className={`relative h-1.5 rounded-full bg-linear-to-r via-gray-200 ${low != null ? "from-red-600" : "from-gray-200"} ${high != null ? "to-green-600" : "to-gray-200"}`}>
+      <span className="absolute -top-0.5 h-2.5 w-1 -translate-x-1/2 rounded-full bg-gray-900 ring-2 ring-gray-50 transition-[left] duration-500"
+        style={{ left: `${(scale + 1) * 50}%` }} />
+    </div>
+  );
 }
