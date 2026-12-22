@@ -15,10 +15,11 @@ export async function POST(request) {
   const db = await getDb();
   if (!all) {
     await db.collection("orders").deleteMany({ userId, portfolioId: acc.activePortfolio });
+    await db.collection("users").updateOne({ userId }, { $pull: { limits: { portfolioId: acc.activePortfolio } } });
   } else {
     await db.collection("orders").deleteMany({ userId });
     await db.collection("users").updateOne({ userId }, { $set: {
-      watchlist: [], portfolios: [DEFAULT_PORTFOLIO], activePortfolio: DEFAULT_PORTFOLIO.id } });
+      watchlist: [], limits: [], portfolios: [DEFAULT_PORTFOLIO], activePortfolio: DEFAULT_PORTFOLIO.id } });
   }
   return NextResponse.json({ ok: true });
 }

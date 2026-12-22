@@ -2,7 +2,8 @@ import "server-only";
 import { getDb } from "./db";
 
 // Every user has one or more portfolios; every order belongs to one (order.portfolioId).
-// users doc: { userId, watchlist[], portfolios: [{ id, name }], activePortfolio, createdAt }
+// users doc: { userId, watchlist[], portfolios: [{ id, name }], activePortfolio, createdAt,
+//              limits: [{ portfolioId, symbol, low, high }] }  (optional stop loss / target per stock)
 export const DEFAULT_PORTFOLIO = { id: "default", name: "Portfolio 1" };
 
 /** Loads (or creates) the user's account. Older accounts without portfolios are upgraded:

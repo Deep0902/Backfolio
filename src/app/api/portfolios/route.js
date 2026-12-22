@@ -49,6 +49,6 @@ export async function DELETE(request) {
   const portfolios = a.acc.portfolios.filter((p) => p.id !== id);
   const activePortfolio = a.acc.activePortfolio === id ? portfolios[0].id : a.acc.activePortfolio;
   await (await getDb()).collection("orders").deleteMany({ userId: a.userId, portfolioId: id });
-  await a.users.updateOne({ userId: a.userId }, { $set: { portfolios, activePortfolio } });
+  await a.users.updateOne({ userId: a.userId }, { $set: { portfolios, activePortfolio }, $pull: { limits: { portfolioId: id } } });
   return NextResponse.json({ ok: true });
 }

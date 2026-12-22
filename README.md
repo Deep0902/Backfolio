@@ -41,6 +41,7 @@ and simulated Buy/Sell panel.
 - Sort the Holdings and Orders tables by any column (click a header; click again to reverse).
 - Export order history to CSV.
 - Maintain a shared watchlist.
+- Set an optional stop loss and target per holding; the row turns red or green when one is hit.
 - Trade as a guest in browser storage or sign in for MongoDB-backed persistence.
 - Install the app as a PWA and use it with an offline fallback.
 - Switch between light and dark themes.

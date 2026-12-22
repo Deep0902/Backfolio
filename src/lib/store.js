@@ -5,11 +5,12 @@
 // Holdings are DERIVED from the order list, so they always match the order history.
 import { useSyncExternalStore } from "react";
 import { checkHistory } from "./history";
+import { limitsMap, parseLimits } from "./limits";
 
 const LS_KEY = "stocksim-guest";
 const DEFAULT_PORTFOLIO = { id: "default", name: "Portfolio 1" };
 // `orders` is always the ACTIVE portfolio's orders, so every page is scoped to it.
-const EMPTY = { loading: true, guest: false, orders: [], watchlist: [],
+const EMPTY = { loading: true, guest: false, orders: [], watchlist: [], limits: {},
                 portfolios: [DEFAULT_PORTFOLIO], activePortfolio: DEFAULT_PORTFOLIO.id };
 let state = EMPTY;
 let started = false;
@@ -20,18 +21,19 @@ const emit = () => listeners.forEach((l) => l());
 // localStorage[LS_KEY] = { portfolios: [{id, name}], active, orders: [...all portfolios, each with
 // portfolioId], watchlist }. Older data ({ orders, watchlist } only) is upgraded on read: its
 // orders go into "Portfolio 1", so nothing is lost.
+// limits = [{ portfolioId, symbol, low, high }]: optional stop loss (low) / target (high) per stock.
 function readGuest() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { /* corrupt -> start fresh */ }
   const portfolios = raw.portfolios?.length ? raw.portfolios : [DEFAULT_PORTFOLIO];
   const active = portfolios.some((p) => p.id === raw.active) ? raw.active : portfolios[0].id;
   const orders = (raw.orders || []).map((o) => (o.portfolioId ? o : { ...o, portfolioId: DEFAULT_PORTFOLIO.id }));
-  return { portfolios, active, orders, watchlist: raw.watchlist || [] };
+  return { portfolios, active, orders, watchlist: raw.watchlist || [], limits: raw.limits || [] };
 }
 /** What the UI sees for guest data: only the active portfolio's orders. */
 function guestView(raw) {
   return { portfolios: raw.portfolios, activePortfolio: raw.active, watchlist: raw.watchlist,
-           orders: raw.orders.filter((o) => o.portfolioId === raw.active), loading: false, guest: true };
+           limits: limitsMap(raw.limits, raw.active), orders: raw.orders.filter((o) => o.portfolioId === raw.active), loading: false, guest: true };
 }
 function writeGuest(raw) {
   localStorage.setItem(LS_KEY, JSON.stringify(raw));
@@ -48,7 +50,7 @@ export async function refreshPortfolio() {
     const r = await fetch("/api/portfolio", { cache: "no-store" });
     // Signed in -> account data. Anything else (not signed in, sign-in disabled, server
     // error) -> guest mode, which only needs localStorage and the public price APIs.
-    state = r.ok ? { ...(await r.json()), loading: false, guest: false } : guestView(readGuest());
+    state = r.ok ? { limits: {}, ...(await r.json()), loading: false, guest: false } : guestView(readGuest());
   } catch {
     state = guestView(readGuest());
   }
@@ -127,13 +129,25 @@ export async function toggleWatch(symbol) {
   return { ok: true };
 }
 
+/** Save (or, with both blank, clear) the stop loss / target of a stock in the active portfolio. */
+export async function setLimits(symbol, low, high) {
+  const v = parseLimits(low, high);
+  if (v.error) return fail(v.error);
+  if (!state.guest) return post("/api/limits", { symbol, low: v.low, high: v.high });
+  const raw = readGuest();
+  const rest = raw.limits.filter((l) => !(l.portfolioId === raw.active && l.symbol === symbol));
+  const add = v.low == null && v.high == null ? [] : [{ portfolioId: raw.active, symbol, low: v.low, high: v.high }];
+  writeGuest({ ...raw, limits: [...rest, ...add] });
+  return { ok: true };
+}
+
 /** Reset: clears the active portfolio's orders. With all = true: complete reset (every
  *  portfolio, extra portfolios and the watchlist), leaving one empty "Portfolio 1". */
 export async function resetPortfolio(all = false) {
   if (!state.guest) return post("/api/portfolio/reset", { all });
   const raw = readGuest();
-  writeGuest(all ? { portfolios: [DEFAULT_PORTFOLIO], active: DEFAULT_PORTFOLIO.id, orders: [], watchlist: [] }
-                 : withActiveOrders(raw, []));
+  writeGuest(all ? { portfolios: [DEFAULT_PORTFOLIO], active: DEFAULT_PORTFOLIO.id, orders: [], watchlist: [], limits: [] }
+                 : { ...withActiveOrders(raw, []), limits: raw.limits.filter((l) => l.portfolioId !== raw.active) });
   return { ok: true };
 }
 
@@ -231,6 +245,7 @@ export async function deletePortfolio(id) {
   if (raw.portfolios.length === 1) return fail("You need at least one portfolio.");
   const portfolios = raw.portfolios.filter((p) => p.id !== id);
   writeGuest({ ...raw, portfolios, active: raw.active === id ? portfolios[0].id : raw.active,
-               orders: raw.orders.filter((o) => o.portfolioId !== id) });
+               orders: raw.orders.filter((o) => o.portfolioId !== id),
+               limits: raw.limits.filter((l) => l.portfolioId !== id) });
   return { ok: true };
 }

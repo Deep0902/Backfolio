@@ -10,6 +10,8 @@ import PriceChart from "./PriceChart";
 import TradePanel from "./TradePanel";
 import StockDetails from "./StockDetails";
 import MarketBadge from "./MarketBadge";
+import LimitsForm, { LimitBadge } from "./LimitsForm";
+import { limitHit } from "@/lib/limits";
 
 export default function StockView() {
   const symbol = decodeURIComponent(useParams().symbol).toUpperCase();
@@ -42,6 +44,8 @@ export default function StockView() {
   }
   const cur = q.currency || "INR";
   const hPnl = h ? (q.price - h.avgPrice) * h.qty : 0;
+  const lim = state.limits?.[symbol];
+  const hit = h ? limitHit(q.price, lim) : null; // only for a stock you hold
 
   // change over the period selected on the chart (1D uses the official day change)
   const LABELS = { "1D": "today", "1W": "past week", "1M": "past month", "6M": "past 6 months",
@@ -59,7 +63,7 @@ export default function StockView() {
             <MarketBadge state={q.marketState} />
           </div>
           <p className="text-sm text-gray-500">{q.symbol} · {q.exchange}</p>
-          <p className="mt-2 text-3xl font-semibold"><CountUp to={q.price} format={(x) => money(x, cur)} /></p>
+          <p className="mt-2 flex items-center gap-2 text-3xl font-semibold"><CountUp to={q.price} format={(x) => money(x, cur)} /><LimitBadge hit={hit} /></p>
           <p className={`text-sm font-medium ${pnlColor(moveAbs)}`}>
             <CountUp to={moveAbs} format={(x) => signedMoney(x, cur)} /> (<CountUp to={movePct} format={pct} />) {LABELS[period.range] ?? "today"}
           </p>
@@ -107,6 +111,7 @@ export default function StockView() {
               <div className={`flex justify-between font-medium ${pnlColor(hPnl)}`}>
                 <span>P&amp;L</span><span><CountUp to={hPnl} format={(x) => signedMoney(x, cur)} /> (<CountUp to={(hPnl / h.invested) * 100} format={pct} />)</span>
               </div>
+              <LimitsForm key={symbol} symbol={symbol} saved={lim} currency={cur} />
               {buys.length > 0 && (
                 <div className="mt-3 border-t border-gray-100 pt-2">
                   <p className="mb-1 text-xs font-medium text-gray-500">
