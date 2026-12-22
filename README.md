@@ -232,12 +232,12 @@ Use a separate preview database or omit account configuration for preview deploy
 
 ## Create a release
 
-The current package version is `0.1.0`.
+The current package version is `0.1.1`.
 
 1. In GitHub, open **Releases → Draft a new release**.
-2. Choose **Create new tag: `v0.1.0`**.
+2. Choose **Create new tag: `v0.1.1`**.
 3. Select the `main` branch as the target.
-4. Use the title `Backfolio v0.1.0`.
+4. Use the title `Backfolio v0.1.1`.
 5. Add release notes describing the features and requirements.
 6. Mark it as a pre-release if it is still being stabilized.
 7. Publish the release.
@@ -245,7 +245,7 @@ The current package version is `0.1.0`.
 Suggested release notes:
 
 ```markdown
-## Backfolio v0.1.0
+## Backfolio v0.1.1
 
 A paper-trading stock simulator for NSE, BSE and US stocks with live market data,
 virtual portfolios, P&L tracking, order history, historical order editing,

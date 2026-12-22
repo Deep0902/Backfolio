@@ -111,7 +111,7 @@ export default function StockView() {
               <div className={`flex justify-between font-medium ${pnlColor(hPnl)}`}>
                 <span>P&amp;L</span><span><CountUp to={hPnl} format={(x) => signedMoney(x, cur)} /> (<CountUp to={(hPnl / h.invested) * 100} format={pct} />)</span>
               </div>
-              <LimitsForm key={symbol} symbol={symbol} saved={lim} currency={cur} />
+              <LimitsForm key={symbol} symbol={symbol} saved={lim} currency={cur} price={q.price} />
               {buys.length > 0 && (
                 <div className="mt-3 border-t border-gray-100 pt-2">
                   <p className="mb-1 text-xs font-medium text-gray-500">

@@ -2,11 +2,20 @@
 import { useState } from "react";
 import { setLimits } from "@/lib/store";
 import { parseLimits } from "@/lib/limits";
+import { pct, pnlColor } from "@/lib/format";
+
+/** "+5.20% from current price" under an input (red below the price, green above). */
+function Distance({ value, price }) {
+  const v = Number(value);
+  if (value === "" || !price || !(v > 0)) return null;
+  const d = ((v - price) / price) * 100;
+  return <span className={`mt-0.5 block text-[11px] ${pnlColor(d)}`}>{pct(d)} {d < 0 ? "below" : "above"} current price</span>;
+}
 
 // Optional stop loss (lower limit) / target (upper limit) for a held stock. Blank = no limit.
 // Mount it with key={symbol}: the inputs keep what you typed (= what's saved after Save), so a
 // save doesn't remount the form and wipe its message.
-export default function LimitsForm({ symbol, saved, currency }) {
+export default function LimitsForm({ symbol, saved, currency, price }) {
   const [low, setLow] = useState(saved?.low ?? "");
   const [high, setHigh] = useState(saved?.high ?? "");
   const [msg, setMsg] = useState(null);
@@ -41,10 +50,12 @@ export default function LimitsForm({ symbol, saved, currency }) {
         <label className="text-xs text-gray-500">Stop loss ({currency})
           <input type="number" min="0" step="any" inputMode="decimal" value={low} placeholder="None"
             onChange={edit(setLow)} aria-invalid={!!check.error} className={input} />
+          <Distance value={low} price={price} />
         </label>
         <label className="text-xs text-gray-500">Target ({currency})
           <input type="number" min="0" step="any" inputMode="decimal" value={high} placeholder="None"
             onChange={edit(setHigh)} aria-invalid={!!check.error} className={input} />
+          <Distance value={high} price={price} />
         </label>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">

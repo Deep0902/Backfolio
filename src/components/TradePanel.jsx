@@ -17,6 +17,8 @@ export default function TradePanel({ quote }) {
   const cur = quote?.currency || "INR";
   const n = Number(qty) || 0;
   const total = n * (price || 0);
+  // can't sell shares you don't hold, or more than you hold
+  const tooMany = side === "SELL" && n > held;
 
   async function submit() {
     setBusy(true);
@@ -55,10 +57,15 @@ export default function TradePanel({ quote }) {
         <div className="flex justify-between font-medium"><dt>Estimated value</dt><dd><CountUp to={total} format={(x) => money(x, cur)} /></dd></div>
       </dl>
 
-      <button onClick={submit} disabled={!price || n < 1 || busy}
+      <button onClick={submit} disabled={!price || n < 1 || busy || tooMany}
         className={`w-full rounded-md py-2 text-sm font-semibold text-white disabled:opacity-40 ${side === "BUY" ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700"}`}>
         {busy ? "Placing order…" : `${side === "BUY" ? "Buy" : "Sell"} ${quote?.symbol}`}
       </button>
+      {tooMany && !msg && (
+        <p className="mt-3 text-sm text-red-600">
+          {held === 0 ? `You don't hold any ${quote?.symbol} shares in this portfolio.` : `You only hold ${held} shares.`}
+        </p>
+      )}
       {msg && <p className={`mt-3 text-sm ${msg.ok ? "text-green-700" : "text-red-600"}`}>{msg.text}</p>}
       <p className="mt-3 text-xs text-gray-400">Simulated market order at the live price. No real money.</p>
     </div>
