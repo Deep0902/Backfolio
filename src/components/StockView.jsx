@@ -23,6 +23,7 @@ export default function StockView() {
   const buys = state.orders.filter((o) => o.symbol === symbol && o.side === "BUY").sort((a, b) => a.timestamp - b.timestamp);
   const watched = state.watchlist.includes(symbol);
   const [period, setPeriod] = useState({ range: "1D", startPrice: null });
+  const [hoverPrice, setHoverPrice] = useState(null); // price under the cursor on the chart
 
   useEffect(() => {
     if (q?.name) document.title = `${q.name} | Backfolio`;
@@ -51,8 +52,12 @@ export default function StockView() {
   const LABELS = { "1D": "today", "1W": "past week", "1M": "past month", "6M": "past 6 months",
                    "1Y": "past year", "5Y": "past 5 years" };
   const isDay = period.range === "1D" || period.startPrice == null;
-  const moveAbs = isDay ? q.change : q.price - period.startPrice;
-  const movePct = isDay ? q.changePercent : (moveAbs / period.startPrice) * 100;
+  // while hovering the chart, the heading shows that point's price and its move from the same base
+  const hovering = hoverPrice != null;
+  const price = hoverPrice ?? q.price;
+  const base = isDay ? q.previousClose : period.startPrice;
+  const moveAbs = isDay && !hovering ? q.change : price - base;
+  const movePct = isDay && !hovering ? q.changePercent : (moveAbs / base) * 100;
 
   return (
     <div className="space-y-4">
@@ -63,9 +68,9 @@ export default function StockView() {
             <MarketBadge state={q.marketState} />
           </div>
           <p className="text-sm text-gray-500">{q.symbol} · {q.exchange}</p>
-          <p className="mt-2 flex items-center gap-2 text-3xl font-semibold"><CountUp to={q.price} format={(x) => money(x, cur)} /><LimitBadge hit={hit} /></p>
+          <p className="mt-2 flex items-center gap-2 text-3xl font-semibold"><CountUp to={price} format={(x) => money(x, cur)} /><LimitBadge hit={hit} /></p>
           <p className={`text-sm font-medium ${pnlColor(moveAbs)}`}>
-            <CountUp to={moveAbs} format={(x) => signedMoney(x, cur)} /> (<CountUp to={movePct} format={pct} />) {LABELS[period.range] ?? "today"}
+            <CountUp to={moveAbs} format={(x) => signedMoney(x, cur)} /> (<CountUp to={movePct} format={pct} />) {!hovering || isDay ? LABELS[period.range] ?? "today" : ""}
           </p>
           {!isDay && (
             <p className="text-xs text-gray-500">
@@ -84,7 +89,7 @@ export default function StockView() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          <PriceChart symbol={symbol} livePrice={q.price} onRangeData={setPeriod} />
+          <PriceChart symbol={symbol} livePrice={q.price} onRangeData={setPeriod} onHover={setHoverPrice} />
           <StockDetails q={q} />
         </div>
         <div className="min-w-0 space-y-4">

@@ -22,11 +22,14 @@ export async function GET(request) {
     const data = await cached(`c:${symbol}:${range}`, range === "1D" ? 30_000 : 300_000, async () => {
       // 1D: go back a few days and keep only the last trading session (handles weekends/holidays)
       const back = range === "1D" ? 5 : days;
-      const res = await yf.chart(symbol, { period1: new Date(Date.now() - back * 864e5), interval });
+      const res = await yf.chart(symbol, { period1: new Date(Date.now() - back * 864e5), interval,
+                                          includePrePost: range !== "1D" }); // 1D = regular hours only
       let quotes = (res.quotes || []).filter((q) => q.close != null);
       if (range === "1D" && quotes.length) {
-        const lastDay = new Date(quotes.at(-1).date).toDateString();
-        quotes = quotes.filter((q) => new Date(q.date).toDateString() === lastDay);
+        // split days by the exchange's clock: a US session crosses midnight in India
+        const day = (q) => new Date(q.date).toLocaleDateString("en-CA", { timeZone: res.meta.exchangeTimezoneName });
+        const lastDay = day(quotes.at(-1));
+        quotes = quotes.filter((q) => day(q) === lastDay);
       }
       return quotes.map((q) => ({ time: Math.floor(new Date(q.date).getTime() / 1000), value: q.close }));
     });
