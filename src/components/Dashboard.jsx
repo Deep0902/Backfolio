@@ -4,10 +4,14 @@ import Link from "next/link";
 import GuestWelcome from "./GuestWelcome";
 import PortfolioSwitcher from "./PortfolioSwitcher";
 import CountUp from "./CountUp";
+import PortfolioMeter from "./PortfolioMeter";
 import { useQuotes } from "@/lib/hooks";
-import { usePortfolioState, computeHoldings, resetPortfolio, toggleWatch } from "@/lib/store";
+import { usePortfolioState, computeHoldings, resetPortfolio } from "@/lib/store";
+import { toggleWatchlist } from "@/lib/watchlist";
 import { money, pct, pnlColor, signedMoney } from "@/lib/format";
 import { limitHit, limitScale } from "@/lib/limits";
+import { openDialog } from "@/lib/dialog";
+import { toast } from "@/lib/toast";
 import { LimitBadge, LimitBar } from "./LimitsForm";
 
 // One line per currency, e.g. "+₹1,200.00" and "-$35.00". Amounts in different currencies
@@ -23,9 +27,11 @@ function PerCurrency({ label, amounts, signed = false, colored = false, extra, l
         const v = amounts[c] ?? 0;
         return (
           <p key={c} className={`mt-1 text-lg font-semibold ${colored ? pnlColor(v) : ""}`}>
-            {live ? <CountUp to={v} format={(x) => (signed ? signedMoney(x, c) : money(x, c))} />
-                  : signed ? signedMoney(v, c) : money(v, c)}
-            {extra && <span className="ml-1 text-sm font-normal">{extra(c)}</span>}
+            <span className="whitespace-nowrap">
+              {live ? <CountUp to={v} format={(x) => (signed ? signedMoney(x, c) : money(x, c))} />
+                    : signed ? signedMoney(v, c) : money(v, c)}
+            </span>
+            {extra && <>{" "}<span className="whitespace-nowrap text-sm font-normal">{extra(c)}</span></>}
             {curs.length > 1 && <span className="ml-1 text-xs font-normal text-gray-400">{c}</span>}
           </p>
         );
@@ -73,7 +79,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
   const Heading = headingLevel;
   const [sort, setSort] = useState({ key: "stock", direction: "asc" });
   const state = usePortfolioState();
-  const { holdings, realized } = computeHoldings(state.orders);
+  const { holdings, realized, realizedProfit, realizedLoss } = computeHoldings(state.orders);
   const { quotes, updatedAt } = useQuotes([...holdings.map((h) => h.symbol), ...state.watchlist]);
 
   const rows = holdings.map((h) => {
@@ -90,8 +96,19 @@ export default function Dashboard({ headingLevel = "h1" }) {
   const unrealized = sumBy(rows, (r) => (r.value ?? r.invested) - r.invested);
   const dayPnl = sumBy(rows, (r) => r.dayPnl);
   const dayBase = sumBy(rows, (r) => (r.dayPnl != null ? r.dayBase : null));
-  const total = { ...realized };
-  for (const [c, v] of Object.entries(unrealized)) total[c] = (total[c] || 0) + v;
+  // everything the "Overall P&L" card shows, per currency
+  const gains = sumBy(rows, (r) => Math.max(r.pnl ?? 0, 0));
+  const losses = sumBy(rows, (r) => Math.max(-(r.pnl ?? 0), 0));
+  const summaries = {};
+  for (const c of new Set([...Object.keys(invested), ...Object.keys(realized)])) summaries[c] = summary(c);
+  if (!Object.keys(summaries).length) summaries.INR = summary("INR");
+  function summary(c) {
+    const part = { realizedProfit: realizedProfit[c] || 0, realizedLoss: realizedLoss[c] || 0,
+                   unrealizedProfit: gains[c] || 0, unrealizedLoss: losses[c] || 0 };
+    const net = (realized[c] || 0) + (unrealized[c] || 0);
+    return { ...part, net, invested: invested[c] || 0, realized: realized[c] || 0, unrealized: unrealized[c] || 0,
+             profit: part.realizedProfit + part.unrealizedProfit, loss: part.realizedLoss + part.unrealizedLoss };
+  }
 
   function toggleSort(key) {
     setSort((current) => ({
@@ -119,13 +136,27 @@ export default function Dashboard({ headingLevel = "h1" }) {
     return sort.direction === "asc" ? comparison : -comparison;
   });
 
-  function reset() {
-    if (confirm(`Reset "${state.portfolios.find((p) => p.id === state.activePortfolio)?.name}"? Its holdings and orders will be cleared. Other portfolios and your watchlist are kept.`)) resetPortfolio();
-  }
-  function resetAll() {
-    if (confirm("Reset EVERYTHING? All portfolios, their holdings and orders, and your watchlist will be deleted, leaving one empty Portfolio 1. This can't be undone."))
-      resetPortfolio(true);
-  }
+  const activeName = state.portfolios.find((p) => p.id === state.activePortfolio)?.name;
+  const reset = () => openDialog({
+    title: `Reset "${activeName}"?`,
+    description: "Its holdings and orders will be cleared. Other portfolios and your watchlist are kept.",
+    confirmLabel: "Reset", danger: true,
+    onConfirm: async () => {
+      const res = await resetPortfolio();
+      if (res.ok) toast("Portfolio reset", `"${activeName}" is empty again.`);
+      return res;
+    },
+  });
+  const resetAll = () => openDialog({
+    title: "Reset everything?",
+    description: "All portfolios, their holdings and orders, and your watchlist will be deleted, leaving one empty Portfolio 1. This can't be undone.",
+    confirmLabel: "Reset everything", danger: true,
+    onConfirm: async () => {
+      const res = await resetPortfolio(true);
+      if (res.ok) toast("Everything reset", "You have one empty portfolio.");
+      return res;
+    },
+  });
   if (state.loading) return <p className="py-20 text-center text-gray-500">Loading portfolio…</p>;
 
   return (
@@ -162,7 +193,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
           <Link href="/login" className="font-medium underline">Sign in</Link> to save it to your account.
         </p>
       )} */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <PerCurrency label="Total invested" amounts={invested} />
         <PerCurrency label="Current value" amounts={current} live />
         <PerCurrency label="Unrealised P&L" amounts={unrealized} signed colored live
@@ -170,13 +201,9 @@ export default function Dashboard({ headingLevel = "h1" }) {
         <PerCurrency label="Today's P&L" amounts={dayPnl} signed colored live
           extra={(c) => <>(<CountUp to={dayBase[c] ? (dayPnl[c] / dayBase[c]) * 100 : 0} format={pct} />)</>} />
         <PerCurrency label="Realised P&L" amounts={realized} signed colored />
+        <PortfolioMeter summaries={summaries} name={activeName}
+          unpriced={updatedAt ? rows.filter((r) => r.price == null).length : 0} />
       </div>
-      <p className="text-sm">
-        Overall P&amp;L (realised + unrealised):{" "}
-        {(Object.keys(total).length ? Object.entries(total) : [["INR", 0]]).map(([c, v], i) => (
-          <b key={c} className={pnlColor(v)}>{i > 0 && " · "}<CountUp to={v} format={(x) => signedMoney(x, c)} /></b>
-        ))}
-      </p>
 
       <section className="rounded-lg border border-gray-200 bg-white">
         <h2 className="border-b border-gray-200 px-4 py-3 font-semibold">Holdings</h2>
@@ -253,7 +280,7 @@ export default function Dashboard({ headingLevel = "h1" }) {
                   <span className="flex items-center gap-4">
                     <CountUp to={q?.price} format={(x) => money(x, q?.currency)} />
                     <span className={`w-16 text-right ${pnlColor(q?.changePercent)}`}><CountUp to={q?.changePercent} format={pct} /></span>
-                    <button onClick={() => toggleWatch(s)} className="text-gray-400 hover:text-red-600" title="Remove">✕</button>
+                    <button onClick={() => toggleWatchlist(s, true)} className="text-gray-400 hover:text-red-600" title="Remove">✕</button>
                   </span>
                 </li>
               );

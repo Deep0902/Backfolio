@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQuotes } from "@/lib/hooks";
 import { money, pct, pnlColor, signedMoney, dateTime } from "@/lib/format";
-import { usePortfolioState, computeHoldings, toggleWatch } from "@/lib/store";
+import { usePortfolioState, computeHoldings } from "@/lib/store";
+import { toggleWatchlist } from "@/lib/watchlist";
 import PriceChart from "./PriceChart";
 import TradePanel from "./TradePanel";
 import StockDetails from "./StockDetails";
@@ -63,8 +64,8 @@ export default function StockView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold">{q.name}</h1>
+          <div className="flex items-start gap-2 sm:items-center">
+            <h1 className="min-w-0 flex-1 wrap-break-word text-xl font-semibold">{q.name}</h1>
             <MarketBadge state={q.marketState} />
           </div>
           <p className="text-sm text-gray-500">{q.symbol} · {q.exchange}</p>
@@ -79,7 +80,7 @@ export default function StockView() {
           )}
         </div>
         <div className="text-right">
-          <button onClick={() => toggleWatch(symbol)}
+          <button onClick={() => toggleWatchlist(symbol, watched)}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">
             {watched ? "★ Watching" : "☆ Add to watchlist"}
           </button>
@@ -117,7 +118,7 @@ export default function StockView() {
                 <span>P&amp;L</span><span><CountUp to={hPnl} format={(x) => signedMoney(x, cur)} /> (<CountUp to={(hPnl / h.invested) * 100} format={pct} />)</span>
               </div>
               {lim && <div className="mt-3"><LimitBar price={q.price} limits={lim} /></div>}
-              <LimitsForm key={symbol} symbol={symbol} saved={lim} currency={cur} price={q.price} />
+              <LimitsForm key={`${state.activePortfolio}:${symbol}`} symbol={symbol} saved={lim} currency={cur} price={q.price} />
               {buys.length > 0 && (
                 <div className="mt-3 border-t border-gray-100 pt-2">
                   <p className="mb-1 text-xs font-medium text-gray-500">

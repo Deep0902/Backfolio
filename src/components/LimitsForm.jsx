@@ -2,7 +2,9 @@
 import { useState } from "react";
 import { setLimits } from "@/lib/store";
 import { limitScale, parseLimits } from "@/lib/limits";
-import { pct, pnlColor } from "@/lib/format";
+import { money, pct, pnlColor } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import SoftButton from "./ui/SoftButton";
 
 /** "+5.20% from current price" under an input (red below the price, green above). */
 function Distance({ value, price }) {
@@ -13,36 +15,49 @@ function Distance({ value, price }) {
 }
 
 // Optional stop loss (lower limit) / target (upper limit) for a held stock. Blank = no limit.
-// Mount it with key={symbol}: the inputs keep what you typed (= what's saved after Save), so a
-// save doesn't remount the form and wipe its message.
+// Mount it with a key of portfolio + symbol: the inputs keep what you typed (= what's saved after Save), so a
+// save doesn't remount the form while you type.
 export default function LimitsForm({ symbol, saved, currency, price }) {
   const [low, setLow] = useState(saved?.low ?? "");
   const [high, setHigh] = useState(saved?.high ?? "");
-  const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  // What Clear removed, for the Undo button. Only kept here, so leaving or refreshing the page discards it.
+  const [cleared, setCleared] = useState(null);
 
   const check = parseLimits(low, high); // live check: stop loss must be below the target
   const hasSaved = saved && (saved.low != null || saved.high != null);
 
-  async function store(l, h, okText) {
+  async function store(l, h, title = "Limits saved") {
     setBusy(true);
     const r = await setLimits(symbol, l, h);
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: okText } : { ok: false, text: r.error });
+    if (!r.ok) { toast.error("Limits not saved", r.error); return false; }
+    const set = [l !== "" && `Stop loss ${money(Number(l), currency)}`, h !== "" && `Target ${money(Number(h), currency)}`].filter(Boolean);
+    toast(set.length ? title : "Limits removed", set.length ? `${symbol}: ${set.join(" · ")}` : symbol);
+    return true;
   }
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
     if (busy || check.error) return;
-    store(low, high, low === "" && high === "" ? "Limits removed." : "Limits saved.");
+    if (await store(low, high)) setCleared(null);
   }
-  function clear() {
+  async function clear() {
+    const before = { low, high, saved: hasSaved ? { low: saved.low ?? "", high: saved.high ?? "" } : null };
+    if (hasSaved && !(await store("", ""))) return;
     setLow(""); setHigh("");
-    store("", "", "Limits cleared.");
+    // clearing unsaved typing after a Clear mustn't replace the saved limits Undo is holding
+    setCleared(hasSaved || !cleared ? before : cleared);
   }
-  const edit = (set) => (e) => { set(e.target.value); setMsg(null); };
+  async function undo() {
+    // the ?. matter: the React Compiler reads these during render, when there may be nothing to undo
+    const old = cleared?.saved;
+    if (old && !(await store(old.low, old.high, "Limits restored"))) return;
+    setLow(cleared?.low ?? ""); setHigh(cleared?.high ?? "");
+    setCleared(null);
+  }
+  const edit = (set) => (e) => set(e.target.value);
 
   const input = "w-full rounded-md border border-gray-300 bg-white px-2 py-1 text-sm";
-  const error = msg && !msg.ok ? msg.text : check.error;
   return (
     <form onSubmit={save} className="mt-3 border-t border-gray-100 pt-2">
       <p className="mb-1 text-xs font-medium text-gray-500">Limits (optional)</p>
@@ -59,16 +74,11 @@ export default function LimitsForm({ symbol, saved, currency, price }) {
         </label>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span role="status" className={`text-xs ${error ? "text-red-600" : "text-gray-500"}`}>{error || msg?.text}</span>
+        <span role="status" className="text-xs text-red-600">{check.error}</span>
         <div className="flex shrink-0 gap-2">
-          <button type="button" onClick={clear} disabled={busy || (!hasSaved && low === "" && high === "")}
-            className="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50">
-            Clear
-          </button>
-          <button type="submit" disabled={busy || !!check.error}
-            className="rounded-md bg-gray-900 px-3 py-1 text-xs font-semibold text-gray-50 hover:bg-gray-700 disabled:opacity-50">
-            {busy ? "Saving…" : "Save"}
-          </button>
+          {cleared && <SoftButton onClick={undo} disabled={busy}>Undo</SoftButton>}
+          <SoftButton onClick={clear} disabled={busy || (!hasSaved && low === "" && high === "")}>Clear</SoftButton>
+          <SoftButton type="submit" primary disabled={busy || !!check.error}>{busy ? "Saving…" : "Save"}</SoftButton>
         </div>
       </div>
     </form>

@@ -3,6 +3,8 @@ import Navbar from "@/components/Navbar";
 import { Suspense } from "react";
 import RegisterSW from "@/components/RegisterSW";
 import Footer from "@/components/Footer";
+import Toaster from "@/components/Toaster";
+import DialogHost from "@/components/ui/Dialog";
 import SmoothScroll from "@/components/SmoothScroll";
 import BottomNav, { BottomNavBar } from "@/components/BottomNav";
 import { THEME_SCRIPT, THEME_COLORS } from "@/lib/theme-script";
@@ -140,6 +142,8 @@ export default function RootLayout({ children }) {
         <Navbar />
         <main className="mx-auto flex w-full flex-1 flex-col px-4 py-6">{children}</main>
         <Footer />
+        <DialogHost />
+        <Toaster />
         {/* usePathname is request-time data, so it sits in Suspense (cacheComponents) */}
         <Suspense fallback={<BottomNavBar pathname={null} />}>
           <BottomNav />

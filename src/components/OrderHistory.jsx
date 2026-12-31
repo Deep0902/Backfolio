@@ -5,6 +5,8 @@ import PortfolioSwitcher from "./PortfolioSwitcher";
 import { useState } from "react";
 import { usePortfolioState, editOrder, deleteOrder } from "@/lib/store";
 import { dateTime, money } from "@/lib/format";
+import { openDialog } from "@/lib/dialog";
+import { toast } from "@/lib/toast";
 
 export default function OrderHistory() {
   const state = usePortfolioState();
@@ -24,23 +26,19 @@ export default function OrderHistory() {
       .slice(0, 16);
   };
 
-  async function remove(o) {
-    if (
-      !confirm(
-        `Delete this order?\n${o.side} ${o.qty} × ${o.symbol} on ${dateTime(o.timestamp)}\nP&L will be recalculated without it.`,
-      )
-    )
-      return;
+  function remove(o) {
     setMsg(null);
-    const res = await deleteOrder(o.id);
-    setMsg(
-      res.ok
-        ? {
-            ok: true,
-            text: `Deleted ${o.side} ${o.qty} × ${o.symbol}. P&L recalculated.`,
-          }
-        : { ok: false, text: res.error },
-    );
+    openDialog({
+      title: "Delete this order?",
+      description: `${o.side} ${o.qty} × ${o.symbol} on ${dateTime(o.timestamp)}.\nProfit and loss will be recalculated without it.`,
+      confirmLabel: "Delete",
+      danger: true,
+      onConfirm: async () => {
+        const res = await deleteOrder(o.id);
+        if (res.ok) toast("Order deleted", `${o.side} ${o.qty} × ${o.symbol}. P&L recalculated.`);
+        return res;
+      },
+    });
   }
 
   async function save(o) {
@@ -125,6 +123,7 @@ export default function OrderHistory() {
     <div className="space-y-4">
       <GuestWelcome
         page="orders"
+        color="#3b82f6"
         show={state.guest && !state.loading}
         icon="🧾"
         title="Your order history"

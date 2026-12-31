@@ -35,6 +35,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
    Toggled by the "dark" class on <html> (see lib/theme.js). Instead of adding dark: classes
    everywhere, the colours the app uses are remapped here: the grey scale is flipped into neutral
    black/grays (no blue tint), white surfaces become dark-gray panels, and the light tints become dark tints. */
+html { color-scheme: light; } /* light-dark() colours in components/ui need this */
 .dark {
   color-scheme: dark;
   --color-gray-50: #000000;   /* page background */

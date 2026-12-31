@@ -75,6 +75,7 @@ export function usePortfolioState() {
 export function computeHoldings(orders) {
   const map = {};
   const realized = {}; // per currency, e.g. { INR: 1200, USD: -35 }
+  const realizedProfit = {}, realizedLoss = {}; // the same, split into winning and losing sales (both positive)
   for (const o of [...orders].sort((a, b) => a.timestamp - b.timestamp)) {
     const h = (map[o.symbol] ??= { symbol: o.symbol, name: o.name, currency: o.currency, qty: 0, invested: 0 });
     if (o.side === "BUY") {
@@ -83,13 +84,16 @@ export function computeHoldings(orders) {
     } else {
       const avg = h.qty ? h.invested / h.qty : 0;
       const cur = o.currency || "INR";
-      realized[cur] = (realized[cur] || 0) + (o.price - avg) * o.qty;
+      const gain = (o.price - avg) * o.qty;
+      realized[cur] = (realized[cur] || 0) + gain;
+      const side = gain >= 0 ? realizedProfit : realizedLoss;
+      side[cur] = (side[cur] || 0) + Math.abs(gain);
       h.invested -= avg * o.qty;
       h.qty -= o.qty;
     }
   }
   const holdings = Object.values(map).filter((h) => h.qty > 0).map((h) => ({ ...h, avgPrice: h.invested / h.qty }));
-  return { holdings, realized };
+  return { holdings, realized, realizedProfit, realizedLoss };
 }
 
 async function post(url, body) {
